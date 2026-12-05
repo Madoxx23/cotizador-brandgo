@@ -535,7 +535,7 @@
         h('span', { class: 'gui-pill', style: pv(pal('rosa')) }, plural(m.entrevistas, 'entrevista', 'entrevistas')),
         h('span', { class: 'gui-pill', style: pv(pal('azul')) }, plural(m.total, 'toma', 'tomas')),
         h('span', { class: 'gui-pill', style: pv(pal('verde')) }, plural(m.locaciones, 'ubicación', 'ubicaciones')),
-        avisos ? h('span', { class: 'gui-pill warn' }, `${avisos} por revisar`) : (m.total ? h('span', { class: 'gui-pill ok' }, 'Todo en orden') : null));
+        avisos ? h('span', { class: 'gui-pill warn' }, `${avisos} por revisar`) : (m.total ? h('span', { class: 'gui-pill ok' }, 'Todo en orden') : ''));
       panel.innerHTML = '';
       if (!fl.length) {
         panel.append(h('div', { class: 'gui-read-empty' }, h('b', null, 'Aquí verás cómo se lee tu guion'), h('span', null, 'Cada línea con su etiqueta. Si algo queda sin etiqueta te avisamos.'),

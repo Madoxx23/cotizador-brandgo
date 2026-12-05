@@ -1,0 +1,275 @@
+/* =====================================================================
+   VERSIÓN MÓVIL · componentes propios para celular (≤ 700 px)
+   Se carga después de diseno.css. Sigue la Estética 2026 (LINEA-GRAFICA.md):
+   - Fondo gris muy claro y tarjetas blancas sin borde, radio grande (20 px).
+   - Encabezado con botones redondos y un tinte de color suave arriba.
+   - Barra flotante inferior (píldora blanca) + botón redondo negro de menú.
+   - Filtros y pasos como chips deslizables; el activo es una píldora negra.
+   - Tarjetas pastel para las herramientas y accesos rápidos.
+   - Hojas que suben desde abajo, con agarradera.
+   En computador este archivo no hace nada.
+   ===================================================================== */
+
+/* La fecha del Inicio también se ve en computador, como rótulo */
+.home2-date { margin: 0 0 6px; font-size: 13px; font-weight: 500; color: var(--ink-3); }
+.mnav { display: none; }
+
+@media (max-width: 700px) {
+  :root, :root:not([data-theme="dark"]) {
+    --bg: #F4F5F7;
+    --paper: #FFFFFF;
+    --subtle: #F7F8FA;
+    --track: #ECEDF0;
+    --line: #E9EAED;
+    --r-m: 20px;
+    --m-shadow: 0 1px 2px rgba(17,17,19,.04), 0 4px 14px rgba(17,17,19,.04);
+    --m-float: 0 2px 6px rgba(17,17,19,.06), 0 14px 36px rgba(17,17,19,.14);
+    --m-tint: radial-gradient(120% 80% at 0% 0%, #DDF5EA 0%, transparent 55%), radial-gradient(110% 90% at 100% 0%, #DCE8FB 0%, transparent 60%), radial-gradient(80% 60% at 60% 10%, #EEE8FD 0%, transparent 70%);
+  }
+  :root[data-theme="dark"] {
+    --bg: #0B0B0D;
+    --paper: #17171B;
+    --subtle: #1C1C21;
+    --track: #232328;
+    --r-m: 20px;
+    --m-shadow: 0 1px 2px rgba(0,0,0,.4);
+    --m-float: 0 2px 6px rgba(0,0,0,.4), 0 14px 36px rgba(0,0,0,.55);
+    --m-tint: radial-gradient(120% 80% at 0% 0%, rgba(52,160,110,.16) 0%, transparent 55%), radial-gradient(110% 90% at 100% 0%, rgba(80,120,230,.18) 0%, transparent 60%), radial-gradient(80% 60% at 60% 10%, rgba(140,110,250,.14) 0%, transparent 70%);
+  }
+
+  body { background: var(--bg); font-size: 15px; }
+  /* Tinte de color arriba, como en la referencia */
+  body::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: 340px; background: var(--m-tint); pointer-events: none;
+    -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+
+  /* ---------- Encabezado: botones redondos y título ---------- */
+  .topbar, :root:not([data-theme="dark"]) .topbar, :root[data-theme="dark"] .topbar {
+    background: color-mix(in srgb, var(--bg) 70%, transparent); border-bottom: 0;
+    backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px);
+  }
+  .topbar-in { min-height: 60px; padding: 10px 16px; gap: 10px; }
+  .topbar .brand { flex: 1; min-width: 0; gap: 10px; }
+  .topbar .brand img { width: 36px; height: 36px; }
+  .topbar.sub .brand img { display: none; }
+  .topbar.sub .brand::before {
+    content: ""; flex: none; width: 40px; height: 40px; border-radius: 999px; margin: 0; border: 0; transform: none;
+    background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111113' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 6 8.5 12l6 6'/%3E%3C/svg%3E") center / 20px no-repeat;
+    box-shadow: var(--m-shadow);
+  }
+  :root[data-theme="dark"] .topbar.sub .brand::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23EDEDEF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 6 8.5 12l6 6'/%3E%3C/svg%3E"); }
+  .brand-txt { flex-direction: column; align-items: flex-start; gap: 0; min-width: 0; }
+  .brand-txt b, .topbar.sub .brand-txt b { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: block; }
+  .topbar.sub .brand-txt b::before { display: none; }
+  .brand-txt span { display: block !important; padding: 0; border: 0; font-size: 12.5px; color: var(--ink-3); max-width: 100%; }
+  .topbar .spacer { display: none; }
+  .topbar .theme-switch, .topbar a.btn[href="./"] { display: none !important; }
+  /* El botón de menú va a la derecha como un círculo */
+  .topbar .sb-show { order: 99; display: grid !important; width: 40px; height: 40px; border-radius: 999px; background: var(--paper); box-shadow: var(--m-shadow); color: var(--ink); }
+  .topbar .sb-show svg { width: 19px; height: 19px; }
+  .topbar .btn.ghost.small, .topbar .btn.small, .topbar #resetBtn { min-height: 40px; height: 40px; padding: 0 14px; border-radius: 999px; background: var(--paper); box-shadow: var(--m-shadow); border: 0; color: var(--ink) !important; font-size: 13.5px; font-weight: 500; }
+  .steps { padding: 0 16px 12px; gap: 6px; }
+  .topbar #resetBtn { font-size: 0 !important; }
+  .topbar #resetBtn::before { content: "+ Nueva"; font-size: 13.5px; font-weight: 500; color: var(--ink); }
+
+  /* ---------- Menú lateral como cajón ---------- */
+  .sb { box-shadow: none; border-radius: 0 24px 24px 0; background: var(--bg); padding: 16px 14px calc(16px + env(safe-area-inset-bottom, 0px)); }
+  html.sb-open .sb { box-shadow: var(--m-float); }
+  .sb-scrim { background: rgba(17,17,19,.3); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+  .sb-item { height: 44px; font-size: 15px; border-radius: 14px; }
+  .sb-item.on, :root[data-theme="dark"] .sb-item.on { box-shadow: var(--m-shadow); }
+  .sb-user { box-shadow: var(--m-shadow); border-radius: 16px; }
+
+  /* ---------- Barra flotante inferior ---------- */
+  .mnav { display: flex; align-items: center; gap: 10px; position: fixed; z-index: 35; left: 16px; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
+  .mnav > * { pointer-events: auto; }
+  .mnav-pill { flex: 1; display: flex; justify-content: space-around; align-items: center; height: 62px; padding: 0 6px; border-radius: 999px;
+    background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px);
+    box-shadow: var(--m-float), 0 0 0 1px var(--line); }
+  .mnav-i { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 999px; color: var(--ink-2); text-decoration: none; transition: background .2s var(--ease), color .2s var(--ease); }
+  .mnav-i span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .mnav-i.on { color: var(--brand); background: var(--brand-soft); }
+  .mnav-i:active { transform: scale(.92); }
+  .mnav-ico { width: 23px; height: 23px; stroke-width: 1.7; }
+  .mnav-fab { flex: none; width: 62px; height: 62px; border-radius: 999px; border: 0; padding: 0; display: grid; place-items: center; cursor: pointer;
+    background: var(--primary); color: var(--on-primary); box-shadow: var(--m-float); }
+  .mnav-fab:active { transform: scale(.94); }
+  .mnav-fab .mnav-ico { width: 22px; height: 22px; }
+  /* Páginas con su propia barra inferior (asistentes y Finanzas) */
+  body:has(.nav) .mnav, body:has(.fin-tabs) .mnav { display: none; }
+  body:has(.mnav) .home2, body:has(.mnav) #app.gui, body:has(.mnav) main { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
+  .toast { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); border-radius: 999px; }
+
+  /* ---------- Tipografía ---------- */
+  .q { font-size: 28px; line-height: 1.12; letter-spacing: -0.035em; margin: 4px 0 8px; }
+  .eyebrow { font-size: 12px; }
+  .help { font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
+  .fin-h2 { font-size: 21px; }
+
+  /* ---------- Superficies: tarjetas blancas sin borde ---------- */
+  .block, .total-bar, .svc, .deliv, .fin-tile, .fin-table-wrap, .fin-nom-sum, .fin-person, .fin-mcard, .fin-fpanel, .item,
+  .gui-account, .gui-script, .gui-rules, .gui-card, .fin-hero, .gui-stat, .tool, .pv-toggle, .fin-pick-p,
+  :root[data-theme="dark"] .item, :root[data-theme="dark"] .fin-hero, :root[data-theme="dark"] .fin-person {
+    border: 0; border-radius: var(--r-m); box-shadow: var(--m-shadow); background: var(--paper);
+  }
+  .block { padding: 16px; gap: 12px; }
+  .panel .block > .block-h { border-bottom: 1px solid var(--line); }
+  .money, .mate, .cat-item { border-radius: 16px; }
+  .gui-new { border-radius: var(--r-m); }
+
+  /* Campos y botones con tamaño de dedo */
+  .field, .area, .select, .fin-search, .gui-search, .money.small { min-height: 46px; border-radius: 14px; font-size: 16px !important; }
+  .field, .area, .select { padding: 10px 14px; }
+  .btn, .btn.small, .btn.huge { min-height: 44px; border-radius: 14px; font-size: 14.5px; padding: 0 16px; }
+  .btn.primary { border-radius: 999px; }
+  .icon-btn { width: 44px; height: 44px; border-radius: 999px; }
+
+  /* Chips deslizables: pasos del asistente y filtros. El activo es una píldora negra. */
+  .steps, .seg, .val-legend, .fin-cats { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .steps::-webkit-scrollbar, .seg::-webkit-scrollbar, .val-legend::-webkit-scrollbar, .fin-cats::-webkit-scrollbar { display: none; }
+  .fin-cats > *, .seg > *, .fin-sheet .seg button { flex: none; white-space: nowrap; }
+  .step-pill, :root[data-theme="dark"] .step-pill { flex: none; height: 36px; padding: 0 14px 0 6px; border: 0; border-radius: 999px; background: var(--paper); box-shadow: var(--m-shadow); font-size: 13.5px; color: var(--ink-2); }
+  .step-pill i { width: 24px; height: 24px; }
+  .step-pill.active, :root[data-theme="dark"] .step-pill.active { background: var(--primary); color: var(--on-primary); box-shadow: none; }
+  .step-pill.active i { background: transparent; border-color: color-mix(in srgb, var(--on-primary) 40%, transparent); color: var(--on-primary); }
+  .seg, :root[data-theme="dark"] .seg { width: auto !important; display: flex; background: transparent; padding: 0; gap: 6px; border-radius: 0; margin-inline: -16px; padding-inline: 16px; }
+  .seg button { flex: none !important; height: 36px; padding: 0 16px !important; border-radius: 999px; background: var(--paper); box-shadow: var(--m-shadow); font-size: 14px; color: var(--ink-2); }
+  .seg button[aria-pressed="true"], :root[data-theme="dark"] .seg button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); box-shadow: none; }
+  .val-legend { margin-inline: -16px; padding-inline: 16px; gap: 6px; }
+  .val-legend .val-chip, .val-legend-k { flex: none; }
+
+  /* ---------- Asistentes (cotizador y cuenta de cobro) ---------- */
+  .shell { padding: 6px 16px calc(120px + env(safe-area-inset-bottom, 0px)); gap: 14px; }
+  .panel .hello { display: none; }
+  .pv-toggle { min-height: 56px; padding: 0 16px; font-size: 15px; }
+  .pv-toggle svg { stroke: var(--brand); }
+  .aside.open .aside-in { background: var(--paper); border-radius: var(--r-m); padding: 12px; box-shadow: var(--m-shadow); }
+  /* Barra de pasos: píldora flotante con Atrás · paso · Siguiente */
+  .nav, :root:not([data-theme="dark"]) .nav, :root[data-theme="dark"] .nav {
+    left: 16px; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); padding: 8px; border: 0; border-radius: 999px;
+    background: color-mix(in srgb, var(--paper) 92%, transparent); box-shadow: var(--m-float), 0 0 0 1px var(--line);
+  }
+  .nav .progress { display: none; }
+  /* Servicios: número · nombre · interruptor, y debajo los botones de orden */
+  .svc { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "n t sw" "n tools tools"; align-items: center; gap: 6px 12px; padding: 14px; }
+  .svc .n { grid-area: n; align-self: start; width: 36px; height: 36px; border-radius: 12px; }
+  .svc .t { grid-area: t; }
+  .svc .t b { font-size: 15px; line-height: 1.25; }
+  .svc .switch { grid-area: sw; }
+  .svc .tools { grid-area: tools; display: flex; gap: 6px; }
+  .svc .tools .icon-btn { width: 34px; height: 34px; font-size: 14px; background: var(--track); border: 0; box-shadow: none; }
+  .catalog, .types { gap: 8px; }
+  .cat-item { min-height: 52px; border-style: solid; border-color: transparent; background: var(--paper); box-shadow: var(--m-shadow); }
+  .nav-in { gap: 8px; }
+  .nav-in .btn { flex: none; min-height: 48px; border-radius: 999px; font-size: 15px; }
+  .nav-in .btn:not(.primary) { width: 48px; padding: 0; font-size: 0; background: var(--track); border: 0; box-shadow: none; }
+  .nav-in .btn:not(.primary)::before { content: "‹"; font-size: 26px; line-height: 1; margin-top: -3px; color: var(--ink); }
+  .nav-in .btn.primary { flex: 1; max-width: 190px; margin-left: auto; padding: 0 20px; }
+  .nav-in .count { flex: 1; text-align: center; font-size: 13px; color: var(--ink-2); }
+  .download .btn.huge { min-height: 54px; border-radius: 999px; }
+
+  /* ---------- Inicio ---------- */
+  .home2 { padding: 8px 16px 32px; }
+  .home2-date { font-size: 14px; color: var(--ink-2); margin: 6px 0 4px; }
+  .home2-team { margin: 0 0 10px; }
+  .home2-q { font-size: 34px; line-height: 1.05; letter-spacing: -0.045em; margin: 0 0 8px; }
+  .home2-help { font-size: 15px; margin-bottom: 22px; }
+  .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .tool { padding: 14px; gap: 10px; min-height: 168px; border-radius: 22px; box-shadow: none; background: var(--c-bg, var(--paper)); }
+  .tool:hover { box-shadow: none; background: var(--c-bg, var(--paper)); }
+  .tool:active { transform: scale(.98); }
+  .tool.t-violeta { --c: var(--p-violeta); --c-bg: var(--p-violeta-bg); }
+  .tool.t-naranja { --c: var(--p-naranja); --c-bg: var(--p-naranja-bg); }
+  .tool.t-azul { --c: var(--p-azul); --c-bg: var(--p-azul-bg); }
+  .tool.t-verde { --c: var(--p-verde); --c-bg: var(--p-verde-bg); }
+  .tool.t-rosa { --c: var(--p-rosa); --c-bg: var(--p-rosa-bg); grid-column: 1 / -1; min-height: 0; }
+  .tool-top { position: relative; }
+  .tool-top .chip { position: absolute; top: 0; right: 0; height: 24px; background: color-mix(in srgb, var(--paper) 70%, transparent); color: var(--c); }
+  .tool-top .chip { font-size: 0; width: 24px; padding: 0; justify-content: center; border-radius: 999px; }
+  .tool-top .chip svg { width: 13px; height: 13px; }
+  .tool-ico span { width: 38px; height: 38px; border-radius: 12px; border: 0; background: color-mix(in srgb, var(--paper) 75%, transparent); }
+  .tool-ico span + span { margin-left: -10px; background: var(--paper); }
+  .tool-ico img { width: 26px; height: 26px; }
+  .tool-k { font-size: 11px; color: var(--c); margin-bottom: 2px; }
+  .tool-t { font-size: 16px; line-height: 1.2; letter-spacing: -0.02em; }
+  .tool-d { display: none; }
+  .tool.t-rosa .tool-d { display: block; font-size: 13px; margin-top: 4px; }
+  .tool-f { border-top: 0; padding-top: 0; margin-top: auto; }
+  .tool-f small { display: none; }
+  .tool-f .btn, .tool-f .btn.primary { font-size: 0; width: 34px; height: 34px; min-height: 34px; border-radius: 999px; background: var(--paper) !important; margin-left: auto; display: grid; place-items: center; padding: 0; }
+  .tool-f .btn::after { content: "›"; font-size: 20px; margin: -2px 0 0; color: var(--ink); }
+  .home2-foot { margin-top: 28px; padding-top: 16px; flex-direction: row; justify-content: space-between; }
+  .home2-foot .s-foot-mark { font-size: 15px !important; }
+  .home2-foot .s-foot-seal { font-size: 11px; }
+
+  /* ---------- Finanzas ---------- */
+  .fin { padding: 6px 16px calc(120px + env(safe-area-inset-bottom, 0px)); }
+  .fin-head { gap: 14px; }
+  .fin-title { font-size: 28px; }
+  /* Accesos rápidos: tres tarjetas pastel */
+  .fin-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .fin-quick .btn.tint, .fin-quick .btn { flex-direction: column; gap: 8px; min-height: 88px; padding: 12px 6px; border-radius: 20px; font-size: 13px; line-height: 1.15; white-space: normal; text-align: center; }
+  .fin-quick .btn.tint .fin-ico, .fin-quick .btn .fin-ico { display: grid !important; width: 22px !important; height: 22px !important; padding: 7px; box-sizing: content-box; border-radius: 12px; background: var(--paper); }
+  /* Mes: píldora blanca con flechas redondas */
+  .fin-bar, :root[data-theme="dark"] .fin-bar { border: 0 !important; background: transparent !important; box-shadow: none !important; margin: 16px 0 12px; padding: 0 !important; }
+  .fin-bar .fin-month { margin: 0; width: 100%; height: 52px; padding: 4px; border-radius: 999px; background: var(--paper); box-shadow: var(--m-shadow); display: flex; align-items: center; }
+  .fin-month .icon-btn { width: 44px; height: 44px; border: 0; box-shadow: none; background: var(--track); font-size: 20px; }
+  .fin-month .field { flex: 1; border: 0 !important; box-shadow: none !important; background: transparent !important; text-align: center; font-weight: 600; min-height: 44px; }
+  /* Secciones: barra flotante como la del Inicio */
+  .fin-tabs, :root[data-theme="dark"] .fin-tabs {
+    left: 16px; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); height: 66px; padding: 6px; gap: 2px; border: 0; border-radius: 999px;
+    background: color-mix(in srgb, var(--paper) 92%, transparent) !important; box-shadow: var(--m-float), 0 0 0 1px var(--line);
+  }
+  .fin-tabs button, :root[data-theme="dark"] .fin-tabs button, .fin-tabs button.on, :root[data-theme="dark"] .fin-tabs button.on {
+    height: 54px; border-radius: 999px !important; font-size: 10px; gap: 2px; color: var(--ink-2);
+  }
+  .fin-tabs button.on, :root[data-theme="dark"] .fin-tabs button.on { color: var(--brand); background: var(--brand-soft) !important; }
+  .fin-tabs button .fin-ico { width: 21px; height: 21px; }
+  /* Herramientas de cada sección */
+  .fin-sum-head, .fin-tools { gap: 10px; }
+  .fin-row-btns { gap: 8px; }
+  .fin-search { background: var(--paper); box-shadow: var(--m-shadow); border: 0; }
+  /* Filas de tabla convertidas en tarjetas */
+  .fin-table-wrap { background: transparent !important; box-shadow: none !important; border: 0 !important; overflow: visible; }
+  .fin-table tbody tr, :root[data-theme="dark"] .fin-table tbody tr { background: var(--paper); border-radius: var(--r-m); box-shadow: var(--m-shadow); border: 0 !important; margin-bottom: 10px; }
+  .fin-table td, :root[data-theme="dark"] .fin-table td { border: 0 !important; }
+  .fin-table tfoot tr { background: transparent; box-shadow: none; }
+  .fin-table tbody { gap: 12px; }
+  .fin-table tbody tr { margin: 0; padding: 16px 16px 12px; row-gap: 10px; }
+  .fin-table td.strong { align-self: center; }
+  .fin-table td.name .fin-cell-name > div { min-width: 0; }
+  .fin-table td.name b, .fin-table td.name small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Acciones: una sola fila que se desliza, el borrar siempre al final */
+  .fin-table td.acts, :root[data-theme="dark"] .fin-table td.acts { border-top: 1px solid var(--line) !important; padding-top: 12px !important; }
+  .fin-table td.acts .fin-acts { flex-wrap: nowrap; justify-content: flex-start; gap: 5px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+  .fin-table td.acts .fin-acts::-webkit-scrollbar { display: none; }
+  .fin-table td.acts .btn.small { flex: none; min-height: 34px; padding: 0 12px; font-size: 13px; border-radius: 999px; background: var(--track); border: 0; box-shadow: none; font-weight: 500; }
+  .fin-table td.acts .btn.small.danger { background: var(--p-rosa-bg); color: var(--p-rosa); }
+  .fin-table td.acts .icon-btn { flex: none; margin-left: auto; width: 34px; height: 34px; border-radius: 50%; background: var(--track); border: 0; display: grid; place-items: center; }
+  .fin-mcard, .fin-tile { border-radius: var(--r-m); }
+  .fin-tile { min-height: 96px; }
+  /* Hojas que suben desde abajo, con agarradera */
+  .fin-overlay { align-items: flex-end; padding: 0; }
+  .fin-sheet { border-radius: 28px 28px 0 0; border: 0; max-height: 92dvh; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .fin-sheet-h { position: relative; padding-top: 26px; }
+  .fin-sheet-h::before { content: ""; position: absolute; top: 9px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 999px; background: var(--line-2); }
+  .fin-sheet-f { background: var(--paper); }
+  .fin-sheet-f .btn, .fin-sheet-f .btn.primary, .fin-sheet-f .btn.huge { min-height: 48px; flex: 1; border-radius: 999px; }
+  .pop { border-radius: 18px; box-shadow: var(--m-float); }
+  .pop-item { height: 44px; font-size: 15px; border-radius: 12px; }
+
+  /* ---------- Guiones ---------- */
+  #app.gui, .gui { padding-inline: 16px; }
+  .gui-accounts { gap: 10px; }
+  .gui-account { padding: 14px; }
+  .gui-account-ini { width: 46px; height: 46px; border-radius: 15px; }
+  .gui-script, .gui-card { padding: 14px 16px; }
+  .gui-sticky { border-radius: var(--r-m); box-shadow: var(--m-float); border: 0; top: 70px; }
+  /* Guiones: encabezado de «Así se lee» en dos líneas */
+  .gui-text-h { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .gui-read-sum { justify-content: flex-start; flex-wrap: wrap; gap: 6px; }
+  .gui-search { background: var(--paper); border: 0; box-shadow: var(--m-shadow); }
+  /* Cada línea leída: etiqueta arriba, texto debajo */
+  .gui-read { display: flex !important; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 12px; }
+  .gui-read-tag { width: auto !important; max-width: 100%; }
+  .gui-read-txt { text-align: left; }
+}

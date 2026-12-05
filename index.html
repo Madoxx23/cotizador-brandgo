@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Oswald:wght@700&family=Instrument+Serif&display=swap">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="diseno.css">
+<link rel="stylesheet" href="movil.css">
 <script src="sidebar.js"></script>
 <script src="controles.js" defer></script>
 <script src="theme.js"></script>
@@ -24,12 +25,13 @@
 </header>
 
 <main class="home2">
+  <p class="home2-date reveal" id="hoy"></p>
   <div class="home2-team reveal"><div class="av-stack" id="team"></div><span>Hola, equipo</span></div>
   <h1 class="home2-q reveal" style="--i:1">¿Qué necesitas hoy?</h1>
   <p class="home2-help reveal" style="--i:2">Elige una tarea. Cada una te lleva paso a paso y al final descargas el PDF listo para enviar al cliente.</p>
 
   <div class="tools">
-    <a class="tool reveal" href="cotizador.html" style="--i:3">
+    <a class="tool reveal t-violeta" href="cotizador.html" style="--i:3">
       <div class="tool-top"><div class="tool-ico" data-icons="instagram camara"></div></div>
       <div>
         <p class="tool-k">01 · Propuestas</p>
@@ -38,7 +40,7 @@
       </div>
       <div class="tool-f"><small>PDF 16:9</small><span class="btn small primary">Empezar cotización</span></div>
     </a>
-    <a class="tool reveal" href="cuenta-de-cobro.html" style="--i:4">
+    <a class="tool reveal t-naranja" href="cuenta-de-cobro.html" style="--i:4">
       <div class="tool-top"><div class="tool-ico" data-icons="calendario chat"></div></div>
       <div>
         <p class="tool-k">02 · Cobros</p>
@@ -47,7 +49,7 @@
       </div>
       <div class="tool-f"><small>Carta o A4</small><span class="btn small">Crear cuenta de cobro</span></div>
     </a>
-    <a class="tool reveal" href="finanzas.html" style="--i:5">
+    <a class="tool reveal t-azul" href="finanzas.html" style="--i:5">
       <div class="tool-top"><div class="tool-ico" data-icons="billete sobre"></div><span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Acceso restringido</span></div>
       <div>
         <p class="tool-k">03 · Finanzas</p>
@@ -56,7 +58,7 @@
       </div>
       <div class="tool-f"><small>Con correo y contraseña</small><span class="btn small">Entrar a finanzas</span></div>
     </a>
-    <a class="tool reveal" href="guiones.html" style="--i:6">
+    <a class="tool reveal t-verde" href="guiones.html" style="--i:6">
       <div class="tool-top"><div class="tool-ico" data-icons="hoja camara"></div></div>
       <div>
         <p class="tool-k">04 · Producción</p>
@@ -65,7 +67,7 @@
       </div>
       <div class="tool-f"><small>Por cuenta de cliente</small><span class="btn small">Abrir guiones</span></div>
     </a>
-    <a class="tool reveal" href="crm" style="--i:7">
+    <a class="tool reveal t-rosa" href="crm" style="--i:7">
       <div class="tool-top"><div class="tool-ico" data-icons="chat sobre"></div></div>
       <div>
         <p class="tool-k">05 · Clientes</p>
@@ -89,6 +91,8 @@
   (function () {
     const { A, TEAM, h } = window.BG;
     document.getElementById('brandLogo').src = A.logo;
+    const hoy = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' });
+    document.getElementById('hoy').textContent = hoy.charAt(0).toUpperCase() + hoy.slice(1);
     const team = document.getElementById('team');
     TEAM.forEach(t => team.append(h('img', { src: A.equipo[t.id], alt: t.nombre, title: t.nombre + ' · ' + t.rol })));
     document.querySelectorAll('.tool-ico').forEach(el => el.dataset.icons.split(' ').forEach(k => el.append(h('span', null, h('img', { src: A.icons[k], alt: '' })))));

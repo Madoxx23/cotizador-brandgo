@@ -91,6 +91,19 @@
       b.addEventListener('click', () => { if (isMobile()) openMobile(true); else setClosed(false); });
       bar.prepend(b);
     }
+
+    // Celular: barra flotante inferior (Inicio y herramientas) + botón redondo que abre el menú completo.
+    // Solo se ve en pantallas angostas (movil.css); en las páginas con su propia barra inferior se oculta.
+    const MN = [['./', 'Inicio', 'home', 'inicio'], ['cotizador.html', 'Cotizar', 'cotizar'], ['cuenta-de-cobro.html', 'Cobros', 'cobro'],
+      ['finanzas.html', 'Finanzas', 'finanzas'], ['guiones.html', 'Guiones', 'guiones']];
+    const mnav = document.createElement('div');
+    mnav.className = 'mnav';
+    mnav.innerHTML = `<nav class="mnav-pill" aria-label="Herramientas">${MN.map(([href, label, ic, key]) => {
+      const on = here === (key || href);
+      return `<a href="${href}" class="mnav-i${on ? ' on' : ''}"${on ? ' aria-current="page"' : ''} aria-label="${label}">${svg(I[ic], 'mnav-ico')}<span>${label}</span></a>`;
+    }).join('')}</nav><button type="button" class="mnav-fab" aria-label="Abrir menú">${svg('<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>', 'mnav-ico')}</button>`;
+    mnav.querySelector('.mnav-fab').addEventListener('click', () => openMobile(true));
+    document.body.append(mnav);
     document.addEventListener('keydown', e => { if (e.key === 'Escape') openMobile(false); });
   }
   // ---- Cuenta de la sesión única (cookie sb-<proyecto>-auth-token, ver sesion.js). Igual que el pie del CRM.

@@ -152,9 +152,16 @@ Son de línea, de 15–18 px y trazo 1.6, en gris. Toman violeta cuando están a
 - En el hover sube un poco la sombra o se aclara el fondo. La flecha «›» de las tarjetas se mueve 3 px.
 - Se respeta `prefers-reduced-motion`.
 
-## 7. Celular
-- Por debajo de 900 px el marco desaparece: el panel ocupa toda la pantalla y la barra lateral es un cajón.
-- Por debajo de 700 px todo va en una columna, las tablas pasan a tarjetas y Finanzas usa una barra de pestañas inferior flotante.
+## 7. Celular (versión app)
+Por debajo de 900 px el marco desaparece y la barra lateral es un cajón. **Por debajo de 700 px manda `movil.css`**, que se carga después de `diseno.css` en las cinco páginas y convierte la web en una app.
+
+- **Fondo y tarjetas:** fondo gris claro (`#F4F5F7`) con un leve degradado menta, azul y lavanda arriba (`--m-tint`). Las tarjetas son blancas, sin borde, con radio de 20 px (`--r-m`) y sombra suave (`--m-shadow`).
+- **Barra superior:** transparente y desenfocada. A la izquierda va un botón redondo blanco con «‹» que vuelve al Inicio, y luego el título con el dato de contexto debajo. A la derecha van los botones en píldora blanca y el botón redondo del menú.
+- **Navegación inferior (`.mnav`, en `sidebar.js`):** una píldora blanca flotante con Inicio, Cotizar, Cobros, Finanzas y Guiones (el activo va en violeta suave), más un botón negro redondo de 62 px que abre el menú completo. Se oculta en las páginas que tienen su propia barra inferior (el asistente y Finanzas).
+- **Asistentes (cotización y cuenta de cobro):** los pasos se deslizan en horizontal y el activo es una píldora negra. Abajo flota una píldora con «‹» redondo, «Paso X de Y» y «Siguiente →» en negro.
+- **Inicio:** las herramientas son mosaicos pastel en dos columnas (el color sale de `--c` y `--c-bg`); el CRM ocupa todo el ancho.
+- **Finanzas:** los tres accesos rápidos son mosaicos pastel. Las pestañas van en una barra flotante inferior. Cada fila de tabla es una tarjeta, con sus acciones en una sola fila de píldoras grises que se desliza y el «✕» redondo al final. Las hojas suben desde abajo con una agarradera.
+- **Controles:** los campos miden 46 px y los botones 44 px; el principal es una píldora negra. Los filtros, categorías y leyendas se deslizan en una sola línea.
 - Los campos llevan texto de 16 px para que iOS no haga zoom.
 
 ## 8. Lista de revisión para algo nuevo
