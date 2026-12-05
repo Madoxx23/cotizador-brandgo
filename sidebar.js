@@ -51,7 +51,7 @@
     aside.className = 'sb'; aside.id = 'sb'; aside.setAttribute('aria-label', 'Navegación');
     aside.innerHTML = `
       <div class="sb-head">
-        <a class="sb-brand" href="./"><img alt="" id="sbLogo"><b>Brandgo</b></a>
+        <a class="sb-brand" href="./"><img alt="" id="sbLogo"><span class="sb-brand-t"><b>Brandgo</b><small>Documentos del equipo</small></span></a>
         <button type="button" class="sb-btn sb-hide" aria-label="Ocultar barra lateral" title="Ocultar barra lateral">${svg(I.panel)}</button>
       </div>
       <nav class="sb-nav">
@@ -75,6 +75,7 @@
     const logo = aside.querySelector('#sbLogo');
     const setLogo = () => { if (window.BG && window.BG.A) logo.src = window.BG.A.logo; };
     let tries = 0; const t = setInterval(() => { setLogo(); if (logo.getAttribute('src') || ++tries > 40) clearInterval(t); }, 50); setLogo();
+    window.addEventListener('load', setLogo);
 
     aside.querySelector('.sb-hide').addEventListener('click', () => { if (isMobile()) openMobile(false); else setClosed(true); });
     const sec = aside.querySelector('#sbTools .sb-sec-h');

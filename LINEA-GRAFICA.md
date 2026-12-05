@@ -1,117 +1,70 @@
 # Línea gráfica de la web de Brandgo
 
-Guía de diseño de las herramientas internas (Brandgo Documentos). **El módulo de Finanzas es la referencia.** Todo lo nuevo que se construya debe seguir estos parámetros.
+Guía de diseño de las herramientas internas (Brandgo Documentos). Todo lo nuevo que se construya debe seguir estos parámetros.
 
-El estilo es de producto de software: limpio, compacto y ordenado, inspirado en Attio. La interfaz es casi monocromática y el color aparece solo en acentos pequeños.
+**Estética 2026 · «panel flotante».** El área de trabajo es un panel blanco redondeado que flota sobre un marco gris claro. La barra lateral va sobre ese gris, sin borde. Se inspira en cuatro referencias: un calendario con acento violeta, un tablero kanban, una ficha de CRM con etiquetas pastel y el panel de Tasklify.
 
 > **Qué no cambia:** el logo, los avatares del equipo, los íconos 3D de las herramientas, la marca BRANDGO™ y el sello «Creatividad Sin Permiso». Los **PDF** (cotización 16:9 y cuenta de cobro) conservan su propia línea gráfica: Plus Jakarta Sans, fondo de puntos y tarjetas pastel.
 
-Todo vive en `diseno.css`, que se carga después de `styles.css` en cada página.
+Todo vive en `diseno.css`, que se carga después de `styles.css` en cada página. La capa **«ESTÉTICA 2026»**, al final del archivo, manda sobre todo lo anterior.
 
 ---
 
 ## 1. Principios
 
-1. **Un solo estándar.** Todos los botones miden lo mismo, todas las tarjetas tienen el mismo radio, y los textos siguen siempre el mismo orden.
-2. **Monocromático con acentos.** Fondos blancos y grises muy claros, y texto casi negro. El color solo aparece en estados, etiquetas, íconos y el botón principal.
-3. **Bordes antes que sombras.** Los bordes son de 1 px. La sombra es mínima y solo separa.
-4. **Compacto y cerrado.** La información va bien agrupada dentro de tarjetas, con aire interior, y ningún texto toca un borde.
-5. **Nada de degradados, brillos ni fondos de color grandes.**
+1. **Marco y panel.** Gris claro afuera (`--shell`) y blanco adentro (`--bg`). El panel tiene 8 px de margen y 16 px de radio.
+2. **Negro para actuar y violeta para señalar.** El botón principal es negro. El violeta marca el foco, la selección, la pestaña activa y el avance.
+3. **El color vive en píldoras y etiquetas pastel.** Nunca va en fondos grandes, y no se usan degradados.
+4. **Bordes finos y sombras casi nulas.** La sombra solo aparece en el hover o en lo que flota (hojas y menús).
+5. **Aire generoso.** Las tarjetas llevan 16–18 px de relleno y las filas de tabla miden 48 px.
 
 ---
 
 ## 2. Tipografía
 
+- **Fuente:** Geist (Google Fonts), con Inter como respaldo. Usa números tabulares.
+- **Pesos:** 400, 500 y 600.
+
 | Uso | Tamaño | Peso | Color |
 |---|---|---|---|
-| Título de página (`.q`) | 24–30 px | 600 | Texto |
-| Título de sección (`.fin-h2`) | 20 px | 600 | Texto |
-| Título de tarjeta u hoja | 15–18 px | 600 | Texto |
+| Título de Inicio (`.home2-q`) | 28–34 px, −0.04em | 600 | Texto |
+| Título de página (`.q`) | 24–30 px, −0.03em | 600 | Texto |
+| Título de sección (`.fin-h2`) | 22 px | 600 | Texto |
+| Título de tarjeta | 15–17 px | 600 | Texto |
 | Texto normal | 14–14.5 px | 400 | Texto |
-| Rótulo (`.label`, encabezados de tabla) | 13–13.5 px | 500 | Gris |
-| Metadatos y ayudas | 12.5–13 px | 400 | Gris claro |
+| Rótulo superior (`.eyebrow`, `.tool-k`) | 12–12.5 px, MAYÚSCULAS, +0.06em | 500 | Gris claro |
+| Rótulo de campo y encabezado de tabla | 12.5–13 px | 500 | Gris |
 
-- **Fuente:** Inter (Google Fonts), con `font-feature-settings: "cv11", "ss01"` y números tabulares (`tabular-nums`) en toda la web.
-- **Interletrado:** −0.006em en el cuerpo y entre −0.02 y −0.035em en los títulos.
-- **Solo los pesos 400, 500 y 600.** No se usan 700 ni 800.
-- **Orden de los textos:** un rótulo gris pequeño, luego el título en negro y luego la descripción en gris. Ejemplo: «Finanzas Brandgo» → «¿Qué vas a registrar hoy?» → explicación.
+**Orden de los textos:** rótulo en mayúsculas gris, luego el título negro y luego la descripción gris.
 
 ---
 
 ## 3. Color
 
-### Colorimetría general (referencia: Attio)
-
-La colorimetría de toda la web sigue la de Attio: **el área de trabajo es blanca**, la barra lateral es gris muy claro, los bordes son casi invisibles y el color solo vive en etiquetas pastel con texto saturado. Las tarjetas se distinguen por su borde de 1 px, no por un fondo distinto.
-
 ### Neutros
 
 | Token | Claro | Oscuro | Uso |
 |---|---|---|---|
-| `--bg` | `#FFFFFF` | `#0B0C0E` | Fondo de la página (área de trabajo blanca) |
-| `--paper` | `#FFFFFF` | `#111214` | Tarjetas, tablas y hojas |
-| `--sb-bg` | `#FAFAFA` | `#0E0F11` | Barra lateral |
-| `--subtle` | `#FAFAFA` | `#15161A` | Hover de filas y pies de hoja |
-| `--track` | `#F4F4F5` | `#1A1B1F` | Fondo de controles y hover de botones sin borde |
-| `--ink` | `#1F2023` | `#E8EAED` | Texto principal |
-| `--ink-2` | `#6F737A` | `#9EA2A9` | Rótulos y texto secundario |
-| `--ink-3` | `#A1A4AA` | `#6B6F76` | Metadatos e íconos |
-| `--line` | `#EDEEF0` | `#222429` | Bordes y separadores de tabla |
-| `--line-2` | `#E2E3E6` | `#2C2F35` | Bordes más marcados |
+| `--shell` | `#F3F3F2` | `#08080A` | Marco exterior y barra lateral |
+| `--bg` | `#FFFFFF` | `#121215` | Panel de trabajo |
+| `--paper` | `#FFFFFF` | `#16161A` | Tarjetas, tablas y hojas |
+| `--subtle` | `#FAFAF9` | `#1A1A1E` | Encabezado de tabla, hover y pies |
+| `--track` | `#F2F2F1` | `#202025` | Rieles de controles segmentados y buscadores |
+| `--ink` | `#111113` | `#EDEDEF` | Texto principal |
+| `--ink-2` | `#6A6A70` | `#A0A0A8` | Texto secundario |
+| `--ink-3` | `#A3A3A8` | `#6C6C74` | Metadatos e íconos |
+| `--line` / `--line-2` | `#ECECEA` / `#E1E1DE` | `#24242A` / `#303037` | Bordes |
 
 ### Acento
 
 | Token | Claro | Oscuro | Uso |
 |---|---|---|---|
-| `--primary` | `#0071E3` (azul Apple) | `#E8EAED` (botón claro) | Botón principal |
-| `--brand` | `#0071E3` | `#4C8DFF` | Casillas marcadas, foco y barras de avance |
-| `--link` | `#266DF0` | `#6EA2FF` | Enlaces y etiquetas de enlace (dominios, correos) |
-| `--ai-tint` | `#F8F6FF` | `#16142A` | Fondo de una columna destacada o calculada |
+| `--primary` | `#151517` (negro) | `#EDEDEF` (claro) | Botón principal, día elegido del calendario y avisos |
+| `--brand` | `#7357F6` (violeta) | `#9C87FF` | Foco, casillas, pestaña activa, ítem activo de la barra y progreso |
+| `--brand-soft` | `#F0ECFF` | `#211B3D` | Halo de foco, filas elegidas y avatares de iniciales |
 
-En modo claro **no se usan botones negros**.
-
-### Paleta pastel (etiquetas, botones de color y estados)
-
-Cada color tiene tres valores: texto (`--p-x`), fondo (`--p-x-bg`) y borde (`--p-x-bd`). Los colores son los de las etiquetas de Attio (Excellent, Good, Medium, Low y los rangos de ARR).
-
-| Color | Texto | Fondo | Borde | Equivale en Attio a | Uso típico |
-|---|---|---|---|---|---|
-| Violeta | `#6A3FD6` | `#EFEAFE` | `#E0D6FD` | «Excellent» | Gastos, destacados |
-| Verde | `#23843F` | `#E4F6E8` | `#C8ECD1` | «Good» | Pagado, éxito, nómina |
-| Azul | `#2459C7` | `#E6EFFE` | `#CBDCFB` | «Medium» | Pagos, marketing mensual |
-| Naranja | `#C2510F` | `#FDEEE3` | `#F8D8C1` | «Low» | Campañas, alertas suaves |
-| Turquesa | `#0E7A86` | `#DDF4F6` | `#BDE7EC` | rangos de ARR | Servicios |
-| Amarillo | `#8A6100` | `#FDF3CF` | `#F4E2A0` | rangos de ARR | En proceso |
-| Rosa | `#C02F8E` | `#FCEAF6` | `#F4CCE6` | — | Pendiente, evitar |
-
-### Tipos de etiqueta
-
-| Clase | Aspecto | Uso |
-|---|---|---|
-| `.fin-chip` / `.chip` + color | Fondo pastel, borde del mismo tono, texto saturado, 22 px de alto y radio de 5 px | Categorías, rangos y niveles |
-| `.chip-link` | Fondo blanco, borde azul suave y texto azul | Dominios, correos y enlaces |
-| `.chip-rec` | Fondo blanco, borde gris y un ícono o avatar de 14 px | Registros relacionados (cliente, guion, cobro) |
-| `.fin-st` | Blanco como un botón, con un punto de color | Estados (Pagado, En proceso, Pendiente) |
-| `.col-tint` | Fondo violeta muy suave en toda la columna | Columnas calculadas o destacadas |
-
-El modo oscuro tiene su propia versión de cada color, más profunda, con el estilo de GitHub.
-
-### Jerarquía de color por valor del cliente (`.val-chip`)
-
-El precio que representa cada cliente va dentro de una etiqueta del color de su rango, para ver de un vistazo cuánto pesa cada uno. Se usa en la columna **Valor** de Pagos y Clientes, con una leyenda encima de la tabla.
-
-| Rango | Color |
-|---|---|
-| $5M o más | Violeta |
-| $4M a $5M | Turquesa |
-| $3M a $4M | Naranja |
-| $2M a $3M | Verde |
-| $1M a $2M | Azul |
-| $700 mil a $1M | Amarillo |
-| Menos de $700 mil | Gris (sin color) |
-
-- La etiqueta es pastel, de 22 px de alto y radio de 5 px, con el número en peso 600 y cifras tabulares.
-- Los rangos se definen una sola vez en `RANGOS` (`finanzas.js`). Para agregar uno nuevo basta con añadir una línea con el valor mínimo, el color y el texto de la leyenda.
+### Paleta pastel
+Se mantiene la paleta de siete colores (`--p-violeta`, `--p-verde`, `--p-azul`, `--p-naranja`, `--p-turquesa`, `--p-amarillo` y `--p-rosa`). Cada uno tiene un texto saturado, un fondo pastel (`-bg`) y un borde (`-bd`). Se usa en estados, etiquetas, botones de color y la jerarquía de valor del cliente (`.val-chip`, con los rangos definidos en `RANGOS` de `finanzas.js`).
 
 ---
 
@@ -119,130 +72,96 @@ El precio que representa cada cliente va dentro de una etiqueta del color de su 
 
 | Elemento | Valor |
 |---|---|
-| Alto de botones, campos y pestañas | **32 px** (`--h-ctl`); 28 px dentro de barras de pestañas |
-| Radio de tarjetas, tablas, hojas y paneles | **12 px** (`--r-card`) |
-| Radio de botones, campos y pestañas | **8 px** |
-| Radio de etiquetas pastel | **5 px** |
-| Radio de los cuadritos de número (01, 02…) | 6 px |
-| Relleno de tarjeta | 14–16 px |
-| Separación entre tarjetas | 12–16 px |
-| Barra lateral | 224 px de ancho |
-| Borde | 1 px |
+| Alto de botones y campos | **34 px** (`--h-ctl`) |
+| Radio de tarjetas y tablas | **14 px** (`--r-card`) |
+| Radio del panel de trabajo | 16 px |
+| Radio de hojas | 18 px |
+| Radio de botones y campos | **10 px** |
+| Estados y pasos | Píldora (999 px) |
+| Etiquetas pastel | 6 px |
+| Barra lateral | 240 px |
+| Margen del marco | 8 px (`--gap-frame`) |
+| Filas de tabla | 48 px |
 
-### Sombras
-
-- `--shadow-sm`: `0 1px 2px rgba(16,24,40,.05)`. Tarjetas y tablas.
-- `--shadow-md`: la anterior más `0 4px 12px rgba(16,24,40,.06)`. Hover de tarjetas.
-- `--shadow-lg`: hojas y menús flotantes.
-- **Botones:** borde casi invisible (`--btn-bd`: `rgba(16,24,40,.09)`) más una sombra suave (`--btn-shadow`). Es la sombra la que los separa del fondo, no la línea.
+**Sombras:** `--shadow-sm` es casi invisible (tarjetas), `--shadow-md` es para el hover y `--shadow-lg` para hojas y menús.
 
 ---
 
 ## 5. Componentes
 
 ### Botones (`.btn`)
-Todos miden 32 px, con texto de 13.5 px en peso 500, radio de 8 px e ícono de línea de 15 px opcional.
-
 | Variante | Aspecto | Cuándo |
 |---|---|---|
-| `.btn` | Blanco, borde suave y sombra | Acciones normales (Editar, Abonar, Filtros) |
-| `.btn.primary` | Azul Apple con texto blanco | **Una sola** acción principal por vista |
-| `.btn.tint` + color | Fondo pastel, borde del mismo tono, texto e ícono de color | Acciones principales de un módulo, como «Registrar pago» (azul), «Registrar gasto» (violeta) y «Pagar nómina» (verde) |
-| `.btn.ghost` | Sin fondo ni borde | Acciones secundarias (Cancelar, Inicio) |
+| `.btn` | Blanco con borde suave | Acciones normales |
+| `.btn.primary` | **Negro** con texto blanco | Una sola acción principal por vista |
+| `.btn.tint` + color | Fondo pastel, sin borde, texto de color | Acciones de módulo (Registrar pago, gasto o nómina) |
+| `.btn.ghost` | Sin fondo | Acciones secundarias |
 
-Para el botón de color se pasa el color con variables:
+### Barra superior (`.topbar`)
+Es una barra de **migas de pan** dentro del panel: «Inicio / Nombre de la herramienta», y a la derecha el dato de contexto en gris (cliente, correo o número), separado por una línea vertical. Lleva 56 px de alto y una línea inferior.
 
-```js
-h('button', { class: 'btn tint', style: { '--c': 'var(--p-azul)', '--c-bg': 'var(--p-azul-bg)', '--c-bd': 'var(--p-azul-bd)' } }, icon('cobrar'), 'Registrar pago')
-```
+### Pestañas (`.fin-tabs`)
+Llevan texto con un ícono y **subrayado violeta de 2 px** sobre la línea inferior de la barra. Las inactivas van en gris, sin fondo. Los contadores van en una píldora gris.
+
+### Filtros y vistas (`.seg`, interruptor de tema)
+Van en un **riel gris** (`--track`) de radio 12 px. La opción activa es una píldora blanca con sombra suave.
+
+### Pasos del asistente (`.step-pill`)
+Son píldoras blancas con un número en un círculo. El paso activo lleva borde negro y los terminados un círculo negro con check.
 
 ### Estados (`.fin-st`)
-Tienen el mismo aspecto que un botón blanco de 26 px, con un **punto de color** delante del texto: verde para Pagado, amarillo para En proceso y rojo para Pendiente. No son píldoras de color.
-Cuando el estado se puede cambiar desde la tabla (por ejemplo, Pagado o Pendiente en Gastos), se usa la misma etiqueta convertida en **desplegable** (`.st-sel`), con una flecha a la derecha. El cambio nunca se hace con un clic directo.
+Son **píldoras pastel** con un punto de color: verde para Pagado, amarillo para En proceso y rosa para Pendiente. Si el estado se puede cambiar, se usa la misma píldora como desplegable (`.st-sel`).
 
-### Etiquetas de categoría (`.fin-chip`)
-Fondo pastel, borde y texto del mismo tono, 22 px de alto y radio de 5 px. Llevan solo el nombre, sin abreviaturas.
-
-### Pestañas y filtros (`.fin-tabs`, `.seg`)
-Van dentro de una tarjeta blanca con radio de 12 px y 3 px de relleno. Cada opción mide 28 px y tiene un ícono de línea de 16 px más el texto. La opción activa es blanca, con borde suave y sombra, igual que un botón. **Pestañas y filtros se ven idénticos.**
+### Etiquetas (`.fin-chip`, `.chip`, `.val-chip`)
+Miden 24 px, con radio de 6 px, fondo pastel y texto saturado.
 
 ### Tablas (`.fin-table`)
-- Van en un contenedor blanco con borde de 1 px, radio de 12 px y sombra mínima.
-- **El encabezado** lleva un ícono gris de 15 px y el nombre de la columna en 13.5 px, peso 500.
-- **Filas de 40 px**, con líneas verticales de 1 px entre columnas y hover en `--subtle`.
-- **La primera columna** es una casilla de 16 px con radio de 4 px (azul cuando está marcada). Tiene aire a la izquierda y no lleva línea a su derecha.
-- **El nombre** va con su foto de perfil, o con las iniciales en un círculo gris si no hay foto, más un subrayado sutil y debajo un texto gris de 12.5 px.
-- Los valores van alineados a la derecha. Las fechas son texto normal, sin burbuja.
+- Van en un contenedor blanco con borde de 1 px y radio de 14 px.
+- El encabezado tiene fondo `--subtle`, texto gris de 12.5 px e ícono gris.
+- Las filas miden 48 px, sin líneas verticales; solo llevan separadores horizontales.
+- La casilla marcada es violeta y la fila elegida va en `--brand-soft`.
 
-### Fichas (tarjeta de registro)
-Siguen el modelo de la tarjeta de cada persona en Nómina:
-1. **Encabezado:** avatar de 36 px, nombre en peso 600, rol en gris y el estado a la derecha.
-2. **Detalles:** filas de «rótulo gris con ícono · valor», con el rótulo en una columna fija de unos 104 px.
-3. **Barra de avance** delgada, de 6 px.
-4. **Pie:** botones estándar, separados por una línea.
+### Tarjetas de dato (`.fin-tile`, `.fin-hero`, `.gui-stat`)
+Llevan el rótulo gris arriba y la cifra grande en peso 600 con interletrado negativo.
 
-Las secciones de la ficha se separan con líneas de 1 px.
+### Tarjetas de herramienta (Inicio)
+Tienen un ícono 3D en un cuadro gris de 42 px, un rótulo en mayúsculas, un título y una descripción. El pie va separado por una línea, con un texto gris a la izquierda y el enlace «Acción ›» a la derecha.
 
-### Formularios y hojas (`.fin-sheet`)
-- La hoja es una tarjeta con radio de 12 px y sombra grande. El título va en 18 px y peso 600, con la descripción en gris; el pie lleva fondo `--subtle`.
-- **En computador**, cada campo es una fila con el rótulo a la izquierda (columna de 150 px) y el control a la derecha.
-- Los campos miden 32–36 px, con radio de 8 px, borde suave y sombra mínima. Al enfocarlos, el borde se pone azul y aparece un halo `--brand-soft`.
-- Las opciones (categoría, cuánto pagó) son botones de 30 px con un punto de color. La opción elegida toma el fondo pastel de su color.
-
-### Números de paso y servicios
-Van en un cuadrito de 6 px de radio con **borde del color del servicio**, fondo pastel y número en peso 600 (01, 02, 03…).
+### Hojas, menús y avisos
+- **Hojas:** radio de 18 px, sombra grande, pie en `--subtle` y fondo detrás oscurecido con un desenfoque leve.
+- **Menús y calendario:** tarjeta de 12 px de radio con opciones de 32 px. El día elegido va en negro.
+- **Avisos (toast):** fondo negro con texto blanco y radio de 12 px.
 
 ### Barra lateral (`sidebar.js`)
-- Mide 224 px, con fondo `#FBFBFC` y línea a la derecha.
-- Arriba van el logo, el nombre y el botón para ocultarla. Luego está Inicio y la sección «Herramientas», que se puede plegar.
-- **Íconos de línea grises, sin color.** El elemento activo es blanco con borde suave y sombra.
-- Abajo quedan el interruptor claro/oscuro (compacto, alineado a la izquierda) y la cuenta: iniciales, correo y «Cerrar sesión». La cuenta sale de la sesión única (`sesion.js`) y no se muestra si nadie ha entrado.
-- Ocultarla se recuerda en todo el sitio (`brandgo-barra`), también en el CRM. Por debajo de 900 px es un cajón, en la web y en el CRM.
-- En el celular es un cajón que se abre desde la barra superior.
-- El CRM (`/crm`, proyecto Next.js aparte) repite esta misma barra en React (`crm/src/components/sidebar.tsx`), con «CRM de clientes» activo en Herramientas. Las dos miden lo mismo al píxel (ancho, alturas, márgenes y pie). Si cambia esta barra, hay que cambiar también esa.
+- Mide 240 px, va sobre el gris del marco y no lleva línea divisoria.
+- Arriba va el **selector de espacio**: logo de 34 px en un cuadro blanco, «Brandgo» y debajo «Documentos del equipo».
+- Los ítems miden 36 px y van en gris. **El activo** es una tarjeta blanca con sombra, con ícono violeta y una barrita violeta de 3 px en el borde izquierdo.
+- Abajo van el interruptor de tema y la **tarjeta de cuenta**, blanca, con las iniciales en un círculo violeta suave y el correo.
+- El CRM (`crm/src/components/sidebar.tsx`) repite esta barra al píxel, y sus colores, fuente y marco están en `crm/src/app/globals.css` y `crm/tailwind.config.ts`. Si cambia una, hay que cambiar también la otra.
 
-### Nada de controles nativos del navegador
-No se usan `<select>`, casillas, calendario ni `confirm()` del navegador. En la web están en `controles.js`; en el CRM, en `crm/src/components/controls.tsx` (`Select`, `Checkbox`, `DateInput`, `FileDrop`, `confirmDialog`). Los formularios llevan `noValidate` y muestran sus propios mensajes.
-
-### Menús, calendario y selector de mes (`controles.js`)
-En computador no se usan las ventanas nativas del navegador. Todos los `<select>`, `<input type="date">` e `<input type="month">` abren un menú propio, sin cambiar el HTML:
-- **Menú:** tarjeta blanca con radio de 12 px, borde de 1 px y sombra; opciones de 32 px con hover gris; la opción elegida lleva un check azul. Si es un estado, cada opción lleva su punto de color.
-- **Calendario:** el mes en peso 600 con flechas en botones de 28 px; la semana empieza el lunes; días de 32 px con radio de 8 px. Hoy lleva borde y el día elegido va relleno en azul. Abajo están «Borrar» y «Hoy».
-- **Selector de mes:** el año con flechas y una cuadrícula de 3 × 4 meses. Abajo está «Este mes».
-- Los campos de fecha muestran un ícono de calendario gris propio, y los de lista una flecha gris.
-- Se manejan con teclado (Enter abre, flechas recorren, Escape cierra sin cerrar la hoja de atrás).
-- En el celular se deja el selector nativo del teléfono.
-
+### Controles propios
+No se usan los `<select>`, casillas, calendarios ni `confirm()` del navegador. En la web están en `controles.js` y en el CRM en `crm/src/components/controls.tsx`.
 
 ### Íconos
-Son de línea, de 15–18 px, con trazo de 1.5–1.6 y en color gris (`--ink-2` o `--ink-3`). Solo toman color dentro de un botón de color o de una etiqueta.
+Son de línea, de 15–18 px y trazo 1.6, en gris. Toman violeta cuando están activos y el color de su botón dentro de un botón de color.
 
 ---
 
 ## 6. Movimiento
 - Las transiciones duran 150–200 ms con `cubic-bezier(.2,.8,.2,1)`.
-- Hover: solo cambia un poco el fondo o la sombra, sin saltos ni zoom.
-- Las secciones entran con un fundido y un desplazamiento de 8 px, escalonado.
+- En el hover sube un poco la sombra o se aclara el fondo. La flecha «›» de las tarjetas se mueve 3 px.
 - Se respeta `prefers-reduced-motion`.
 
----
-
 ## 7. Celular
-- Bajo 700 px todo pasa a una columna.
-- Las tablas se convierten en tarjetas por fila.
-- Finanzas usa una barra de pestañas inferior, con el ícono arriba y el texto abajo.
+- Por debajo de 900 px el marco desaparece: el panel ocupa toda la pantalla y la barra lateral es un cajón.
+- Por debajo de 700 px todo va en una columna, las tablas pasan a tarjetas y Finanzas usa una barra de pestañas inferior flotante.
 - Los campos llevan texto de 16 px para que iOS no haga zoom.
-- Los botones de acción principales se reparten en columnas iguales.
-
----
 
 ## 8. Lista de revisión para algo nuevo
 - [ ] ¿Usa los tokens de `diseno.css` y ningún color suelto?
-- [ ] ¿Todos los botones miden 32 px y hay un solo botón principal azul por vista?
-- [ ] ¿Las tarjetas tienen radio de 12 px, borde de 1 px y sombra mínima?
-- [ ] ¿Los textos siguen el orden rótulo gris → título negro → descripción gris?
-- [ ] ¿Los estados usan punto de color y las categorías una etiqueta pastel?
-- [ ] ¿Las tablas llevan ícono en cada encabezado y filas de 40 px?
-- [ ] ¿Ningún texto toca un borde, aunque sea en el celular?
-- [ ] ¿Se ve bien en claro y en oscuro?
+- [ ] ¿Hay un solo botón negro principal por vista?
+- [ ] ¿Tarjetas de 14 px, controles de 10 px y estados en píldora?
+- [ ] ¿El violeta solo marca foco, selección o avance?
+- [ ] ¿Textos en el orden rótulo en mayúsculas → título → descripción?
+- [ ] ¿Se ve bien en claro, en oscuro y en el celular?
 - [ ] ¿Los PDF siguen con su línea gráfica original?
