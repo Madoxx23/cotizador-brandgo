@@ -273,3 +273,42 @@
   .gui-read-tag { width: auto !important; max-width: 100%; }
   .gui-read-txt { text-align: left; }
 }
+
+/* ---------- Clientes en el celular ---------- */
+@media (max-width: 700px) {
+  .cli { gap: 16px; }
+  .cli-head .btn.primary { width: 100%; justify-content: center; }
+  .cli-stat { border-radius: var(--r-m); padding: 14px; min-height: 84px; justify-content: space-between; }
+  .cli-stat b { font-size: 20px; }
+  .cli-money { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .cli-money .cli-stat b { font-size: 15px; }
+  .cli-tools { flex-direction: column; align-items: stretch; }
+  .cli-search-w { max-width: none; flex: none; }
+  .cli-seg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .cli-list { background: transparent; border: 0; gap: 10px; overflow: visible; }
+  .cli-row { grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "a n e" "a d d"; row-gap: 4px; padding: 14px 16px; border: 0; border-radius: var(--r-m); background: var(--paper); box-shadow: var(--m-shadow); }
+  .cli-row:hover { background: var(--paper); }
+  .cli-row > .cli-av { grid-area: a; width: 44px !important; height: 44px !important; }
+  .cli-row-n { grid-area: n; }
+  .cli-row-e { grid-area: e; }
+  .cli-row-d { grid-area: d; flex-direction: row; gap: 6px; align-items: baseline; }
+  .cli-row-d b { font-size: 13px; }
+  .cli-row-v, .cli-row-go { display: none; }
+  .cli-hero { flex-direction: column; align-items: flex-start; gap: 12px; padding: 18px; border-radius: var(--r-m); background: var(--paper); box-shadow: var(--m-shadow); }
+  .cli-hero .btn { position: absolute; top: 16px; right: 16px; }
+  .cli-hero { position: relative; }
+  .cli-hero-t { flex: none; width: 100%; }
+  .cli-hero-t .q { font-size: 26px; }
+  .cli-acts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px 6px; gap: 14px; }
+  .cli-acts::-webkit-scrollbar, .cli-seg::-webkit-scrollbar { display: none; }
+  .cli-act { flex: none; flex-direction: column; height: auto; padding: 0; gap: 6px; border: 0; background: none; box-shadow: none; width: 62px; }
+  .cli-act:hover { background: none; }
+  .cli-act small { font-size: 11.5px; color: var(--ink-2); text-align: center; line-height: 1.2; }
+  .cli-act-i { width: 52px; height: 52px; background: var(--paper); color: var(--ink); box-shadow: var(--m-shadow); }
+  .cli-act-i .fin-ico { width: 21px; height: 21px; }
+  .cli-act:first-child .cli-act-i { background: var(--primary); color: var(--bg); }
+  .cli-card { padding: 16px; }
+  .cli-grid { display: flex; flex-direction: column-reverse; gap: 16px; }
+  .cli-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+  .cli-nota-new .btn { align-self: stretch; justify-content: center; }
+}

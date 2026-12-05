@@ -30,7 +30,7 @@
     ['cuenta-de-cobro.html', 'Cuentas de cobro', 'cobro'],
     ['finanzas.html', 'Finanzas', 'finanzas', true],
     ['guiones.html', 'Guiones de rodaje', 'guiones'],
-    ['crm', 'CRM de clientes', 'crm']
+    ['clientes.html', 'Clientes', 'crm', true]
   ];
 
   function current() {
@@ -95,7 +95,7 @@
     // Celular: barra flotante inferior (Inicio y herramientas) + botón redondo que abre el menú completo.
     // Solo se ve en pantallas angostas (movil.css); en las páginas con su propia barra inferior se oculta.
     const MN = [['./', 'Inicio', 'home', 'inicio'], ['cotizador.html', 'Cotizar', 'cotizar'], ['cuenta-de-cobro.html', 'Cobros', 'cobro'],
-      ['finanzas.html', 'Finanzas', 'finanzas'], ['guiones.html', 'Guiones', 'guiones']];
+      ['finanzas.html', 'Finanzas', 'finanzas'], ['clientes.html', 'Clientes', 'crm'], ['guiones.html', 'Guiones', 'guiones']];
     const mnav = document.createElement('div');
     mnav.className = 'mnav';
     mnav.innerHTML = `<nav class="mnav-pill" aria-label="Herramientas">${MN.map(([href, label, ic, key]) => {

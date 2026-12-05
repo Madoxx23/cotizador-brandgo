@@ -316,6 +316,10 @@
     await refresh();
     const cot = takeCotizacion();
     if (cot) openImport(cot);
+    // «Registrar pago» desde la ficha de un cliente
+    let pg = null;
+    try { pg = JSON.parse(sessionStorage.getItem('brandgo-handoff-pago') || 'null'); sessionStorage.removeItem('brandgo-handoff-pago'); } catch (e) { pg = null; }
+    if (pg && pg.v === 1 && S.clientes.some(c => c.id === pg.cliente_id)) { S.tab = 'pagos'; render(); openPago({ cliente_id: pg.cliente_id }); }
   }
 
   async function logout(msg) {
@@ -1042,7 +1046,7 @@
           h('td', { class: 'num strong' }, valChip(c.valor)),
           h('td', null, c.dia_pago ? h('span', { class: 'fin-date' }, h('i'), 'Día ' + c.dia_pago) : h('span', { class: 'fin-muted' }, '—')),
           h('td', null, p ? estadoChip(estado(p)) : h('span', { class: 'fin-muted' }, 'Sin cobro')),
-          h('td', { class: 'acts' }, rowActions('clientes', c, [['Registrar pago', () => openPago({ cliente_id: c.id })], ['Editar', () => openCliente(c)]])));
+          h('td', { class: 'acts' }, rowActions('clientes', c, [['Ficha', () => { location.href = 'clientes.html?id=' + encodeURIComponent(c.id) + (isDemo ? '&demo' : ''); }], ['Registrar pago', () => openPago({ cliente_id: c.id })], ['Editar', () => openCliente(c)]])));
       })))));
   }
 

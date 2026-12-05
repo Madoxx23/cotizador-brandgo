@@ -130,6 +130,12 @@
   let S;
   try { S = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { S = null; }
   if (!S || S.v !== 1) S = defaultState();
+  // Cotización que se empieza desde la ficha de un cliente (misma pestaña)
+  try {
+    const desde = JSON.parse(sessionStorage.getItem('brandgo-cliente-cotizar') || 'null');
+    sessionStorage.removeItem('brandgo-cliente-cotizar');
+    if (desde && desde.v === 1 && desde.nombre) { S = defaultState(); S.cliente = String(desde.nombre); S.archivo = ''; }
+  } catch (e) { /* sin datos */ }
 
   let saveT;
   function save() {

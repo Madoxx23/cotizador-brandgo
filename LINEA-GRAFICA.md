@@ -137,7 +137,7 @@ Tienen un ícono 3D en un cuadro gris de 42 px, un rótulo en mayúsculas, un t�
 - Arriba va el **selector de espacio**: logo de 34 px en un cuadro blanco, «Brandgo» y debajo «Documentos del equipo».
 - Los ítems miden 36 px y van en gris. **El activo** es una tarjeta blanca con sombra, con ícono violeta y una barrita violeta de 3 px en el borde izquierdo.
 - Abajo van el interruptor de tema y la **tarjeta de cuenta**, blanca, con las iniciales en un círculo violeta suave y el correo.
-- El CRM (`crm/src/components/sidebar.tsx`) repite esta barra al píxel, y sus colores, fuente y marco están en `crm/src/app/globals.css` y `crm/tailwind.config.ts`. Si cambia una, hay que cambiar también la otra.
+- **Clientes** (`clientes.html` + `clientes.js`) reemplazó al CRM externo: usa la tabla `clientes` de Finanzas y sus estilos están en la sección «CLIENTES» de `diseno.css`.
 
 ### Controles propios
 No se usan los `<select>`, casillas, calendarios ni `confirm()` del navegador. En la web están en `controles.js` y en el CRM en `crm/src/components/controls.tsx`.

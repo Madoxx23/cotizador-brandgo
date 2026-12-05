@@ -65,6 +65,16 @@
   let S = store.get(KEY, null);
   if (!S || S.v !== 1) S = freshState(true);
 
+  /* ---------- Cuenta que se empieza desde la ficha de un cliente ---------- */
+  try {
+    const desde = JSON.parse(sessionStorage.getItem('brandgo-cliente-cobro') || 'null');
+    sessionStorage.removeItem('brandgo-cliente-cobro');
+    if (desde && desde.v === 1 && desde.nombre) {
+      S = freshState(false);
+      S.cliente = { nombre: String(desde.nombre), tipoId: desde.tipoId || 'NIT', id: desde.id || '', direccion: desde.direccion || '', contacto: desde.contacto || '' };
+    }
+  } catch (e) { /* sin datos */ }
+
   /* ---------- Cuenta que llega desde Finanzas (misma pestaña) ---------- */
   let FROM = null;
   try { FROM = JSON.parse(sessionStorage.getItem('brandgo-handoff-cobro') || 'null'); sessionStorage.removeItem('brandgo-handoff-cobro'); } catch (e) { FROM = null; }
