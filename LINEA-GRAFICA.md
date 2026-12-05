@@ -2,7 +2,7 @@
 
 Guía de diseño de las herramientas internas (Brandgo Documentos). Todo lo nuevo que se construya debe seguir estos parámetros.
 
-**Estética 2026 · «panel flotante».** El área de trabajo es un panel blanco redondeado que flota sobre un marco gris claro. La barra lateral va sobre ese gris, sin borde. Se inspira en cuatro referencias: un calendario con acento violeta, un tablero kanban, una ficha de CRM con etiquetas pastel y el panel de Tasklify.
+**Estética 2026 · «app».** Desde el 5 de diciembre de 2026 el computador usa la misma estética del celular: un lienzo gris claro (`#F4F5F7`) con un tinte suave menta, azul y lavanda arriba, tarjetas blancas sin borde de 20 px con sombra suave, botones en píldora, filtros con la opción activa en negro y mosaicos pastel. Ya no hay marco de «panel flotante»; la barra lateral va directamente sobre el gris. Las reglas viven en `movil.css`: los colores al inicio, el bloque del celular (≤ 700 px) y el bloque «ESTÉTICA APP EN COMPUTADOR» (≥ 701 px).
 
 > **Qué no cambia:** el logo, los avatares del equipo, los íconos 3D de las herramientas, la marca BRANDGO™ y el sello «Creatividad Sin Permiso». Los **PDF** (cotización 16:9 y cuenta de cobro) conservan su propia línea gráfica: Plus Jakarta Sans, fondo de puntos y tarjetas pastel.
 
@@ -137,7 +137,7 @@ Tienen un ícono 3D en un cuadro gris de 42 px, un rótulo en mayúsculas, un t�
 - Arriba va el **selector de espacio**: logo de 34 px en un cuadro blanco, «Brandgo» y debajo «Documentos del equipo».
 - Los ítems miden 36 px y van en gris. **El activo** es una tarjeta blanca con sombra, con ícono violeta y una barrita violeta de 3 px en el borde izquierdo.
 - Abajo van el interruptor de tema y la **tarjeta de cuenta**, blanca, con las iniciales en un círculo violeta suave y el correo.
-- **Clientes** (`clientes.html` + `clientes.js`) reemplazó al CRM externo: usa la tabla `clientes` de Finanzas y sus estilos están en la sección «CLIENTES» de `diseno.css`.
+- **Clientes** es una pestaña de Finanzas (`clientes.js`, que Finanzas dibuja con `BGClientes.view`). `clientes.html` y `/crm` solo redirigen a `finanzas.html?tab=clientes`.
 
 ### Controles propios
 No se usan los `<select>`, casillas, calendarios ni `confirm()` del navegador. En la web están en `controles.js` y en el CRM en `crm/src/components/controls.tsx`.

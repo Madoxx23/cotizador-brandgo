@@ -1,15 +1,11 @@
 /* Clientes — Brandgo
-   Directorio único de clientes (reemplaza al CRM). Usa la misma tabla `clientes` de Finanzas, la misma
-   sesión (sesion.js) y el mismo acceso: solo las cuentas de `miembros`.
-   Cada cliente tiene su ficha con contacto, etapa, seguimiento, cobros y guiones.
-   Los datos de contacto, la etapa y el seguimiento requieren correr supabase/clientes.sql una vez. */
+   Módulo que se dibuja dentro de la pestaña «Clientes» de Finanzas (finanzas.js lo llama con
+   BGClientes.view(body, ctx)). Lista con búsqueda y etapas, y la ficha de cada cliente con contacto,
+   seguimiento, cobros y guiones. Usa la tabla `clientes` y la sesión de Finanzas.
+   Contacto, etapa y seguimiento requieren correr supabase/clientes.sql una vez. */
 (function () {
   'use strict';
-  const { A, PALETTES, h, fmtMoney, toast } = window.BG;
-  const $ = s => document.querySelector(s);
-  const app = $('#app');
-  const CFG = window.FINANZAS_CONFIG || {};
-  const INACTIVITY_MS = 20 * 60 * 1000;
+  const { PALETTES, h, fmtMoney, toast } = window.BG;
 
   /* ---------------- Catálogos ---------------- */
   const CAT = {
@@ -41,59 +37,27 @@
   const ESTADOS = { pagado: { label: 'Pagado', cls: 'ok' }, proceso: { label: 'En proceso', cls: 'mid' }, pendiente: { label: 'Pendiente', cls: 'no' } };
   const etapaDe = c => (c.etapa && ETAPAS[c.etapa]) ? c.etapa : (c.activo === false ? 'pausado' : 'activo');
 
-  /* =====================================================================
-     DATOS: Supabase (producción) o memoria local (solo localhost con ?demo)
-     ===================================================================== */
-  const isDemo = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('demo');
-
-  function supabaseStore() {
-    const sb = window.BGSesion.cliente();
-    const ok = r => { if (r.error) throw r.error; return r.data; };
-    return {
-      async session() { return ok(await sb.auth.getSession()).session; },
-      async signIn(email, password) { return ok(await sb.auth.signInWithPassword({ email, password })).session; },
-      async signOut() { await sb.auth.signOut(); },
-      async isMember(uid) { return !!ok(await sb.from('miembros').select('user_id').eq('user_id', uid).maybeSingle()); },
-      async clientes() { return ok(await sb.from('clientes').select('*').order('nombre')); },
-      async pagos() { return ok(await sb.from('pagos').select('id,cliente_id,mes,concepto,categoria,valor,abonos,cuentas').order('mes', { ascending: false })); },
-      async cuentasGuion() {
-        try {
-          const [c, g] = await Promise.all([sb.from('guion_cuentas').select('id,nombre,color').eq('archivada', false), sb.from('guiones').select('id,cuenta_id,titulo,updated_at').eq('archivado', false).order('updated_at', { ascending: false })]);
-          return { cuentas: ok(c), guiones: ok(g) };
-        } catch (e) { return { cuentas: [], guiones: [] }; }
-      },
-      async insert(row) { return ok(await sb.from('clientes').insert(row).select().single()); },
-      async update(id, patch) { return ok(await sb.from('clientes').update(patch).eq('id', id).select().single()); }
-    };
+  /* ---------------- Contexto que entrega Finanzas ---------------- */
+  // ctx: { clientes, pagos, store, user, isDemo, refresh(), rerender(), openPago(pre), openSheet(), closeSheet() }
+  let X = null;
+  const S = { get clientes() { return X.clientes; }, get pagos() { return X.pagos; }, get user() { return X.user; }, cuentas: [], guiones: [], faltaSQL: false, filtro: 'todos', buscar: '' };
+  const isDemo = () => X.isDemo;
+  let guionesP = null;
+  function cargarGuiones() {
+    if (guionesP) return guionesP;
+    guionesP = (async () => {
+      if (X.isDemo) return { cuentas: [{ id: 'c-demo', nombre: 'Florentino', color: 'azul' }], guiones: [{ id: 'g-demo', cuenta_id: 'c-demo', titulo: 'Disciplina, el lujo de cuidarte', updated_at: new Date().toISOString() }] };
+      try {
+        const sb = window.BGSesion && window.BGSesion.cliente(); if (!sb) return { cuentas: [], guiones: [] };
+        const [c, g] = await Promise.all([sb.from('guion_cuentas').select('id,nombre,color').eq('archivada', false), sb.from('guiones').select('id,cuenta_id,titulo,updated_at').eq('archivado', false).order('updated_at', { ascending: false })]);
+        return { cuentas: c.data || [], guiones: g.data || [] };
+      } catch (e) { return { cuentas: [], guiones: [] }; }
+    })().then(r => { S.cuentas = r.cuentas; S.guiones = r.guiones; return r; });
+    return guionesP;
   }
-
-  function demoStore() {
-    let db = { clientes: [], pagos: [] }; let session = null;
-    const ready = fetch('/__scratch/demo-data.json').then(r => r.ok ? r.json() : db).then(d => { db = Object.assign({ clientes: [], pagos: [] }, d); }).catch(() => {});
-    const id = () => 'd' + Math.random().toString(36).slice(2, 10);
-    return {
-      async session() { await ready; return session; },
-      async signIn(email) { await ready; session = { user: { id: 'demo', email } }; return session; },
-      async signOut() { session = null; },
-      async isMember() { return true; },
-      async clientes() { return db.clientes.slice().sort((a, b) => a.nombre.localeCompare(b.nombre)); },
-      async pagos() { return db.pagos.slice().sort((a, b) => b.mes.localeCompare(a.mes)); },
-      async cuentasGuion() { return { cuentas: [{ id: 'c-demo', nombre: 'Florentino', color: 'azul' }], guiones: [{ id: 'g-demo', cuenta_id: 'c-demo', titulo: 'Disciplina, el lujo de cuidarte', updated_at: new Date().toISOString() }] }; },
-      async insert(row) { const now = new Date().toISOString(); const r = Object.assign({ id: id(), created_at: now, updated_at: now }, row); db.clientes.push(r); return r; },
-      async update(rid, patch) { const r = db.clientes.find(x => x.id === rid); Object.assign(r, patch, { updated_at: new Date().toISOString() }); return r; }
-    };
-  }
-
-  const configured = !!(CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase);
-  const store = isDemo ? demoStore() : (configured ? supabaseStore() : null);
-
-  const S = { user: null, clientes: [], pagos: [], cuentas: [], guiones: [], faltaSQL: false, filtro: 'todos', buscar: '' };
-
-  async function load() {
-    const [clientes, pagos, g] = await Promise.all([store.clientes(), store.pagos(), store.cuentasGuion()]);
-    Object.assign(S, { clientes, pagos, cuentas: g.cuentas, guiones: g.guiones });
-    S.faltaSQL = !isDemo && clientes.length > 0 && !('etapa' in clientes[0]);
-  }
+  const upd = (id, patch) => X.store.update('clientes', id, patch);
+  const ins = row => X.store.insert('clientes', row);
+  async function refresh() { await X.refresh(); }
 
   /* ---------------- Cálculos por cliente ---------------- */
   const pagosDe = c => S.pagos.filter(p => p.cliente_id === c.id);
@@ -137,84 +101,28 @@
   const catChip = k => { const c = CAT[k] || CAT.servicio; return h('span', { class: 'fin-chip', style: pv(c.color) }, h('b', null, c.abbr), c.label); };
   const estadoChip = e => h('span', { class: 'fin-st ' + ESTADOS[e].cls }, h('i'), ESTADOS[e].label);
 
-  /* =====================================================================
-     ACCESO
-     ===================================================================== */
-  function screenSetup() {
-    app.innerHTML = '';
-    app.append(h('section', { class: 'fin-lock' }, h('p', { class: 'eyebrow' }, 'Clientes'), h('h1', { class: 'q' }, 'Falta la conexión'),
-      h('p', { class: 'help' }, 'Clientes usa la misma base de datos de Finanzas. Revisa finanzas-config.js.')));
-  }
-  function screenLogin(msg) {
-    app.innerHTML = '';
-    const email = h('input', { class: 'field', type: 'email', id: 'cli-email', autocomplete: 'username', required: true, placeholder: 'correo@brandgo.co' });
-    const pass = h('input', { class: 'field', type: 'password', id: 'cli-pass', autocomplete: 'current-password', required: true, minlength: 4 });
-    const err = h('div', { class: 'fin-err', role: 'alert' }, msg || '');
-    const btn = h('button', { class: 'btn primary huge', type: 'submit' }, 'Entrar');
-    const form = h('form', { class: 'block fin-login', onsubmit: async e => {
-      e.preventDefault(); err.textContent = ''; btn.disabled = true; btn.textContent = 'Verificando…';
-      try { const s = await store.signIn(email.value.trim(), pass.value); pass.value = ''; await enter(s); }
-      catch (x) { err.textContent = /invalid|credentials/i.test(x.message || '') ? 'Correo o contraseña incorrectos.' : 'No se pudo iniciar sesión. Revisa tu conexión e intenta de nuevo.'; btn.disabled = false; btn.textContent = 'Entrar'; }
-    } },
-      h('div', null, h('label', { class: 'label', for: 'cli-email' }, 'Correo'), email),
-      h('div', null, h('label', { class: 'label', for: 'cli-pass' }, 'Contraseña'), pass), err, btn);
-    app.append(h('section', { class: 'fin-lock' },
-      h('img', { src: A.logo, alt: '', class: 'fin-lock-logo' }),
-      h('p', { class: 'eyebrow' }, isDemo ? 'Modo de prueba local · datos de ejemplo' : 'Clientes · Acceso restringido'),
-      h('h1', { class: 'q' }, 'Entra con tu cuenta'),
-      h('p', { class: 'help' }, 'Es la misma cuenta de Finanzas: los clientes incluyen lo que te pagan y lo que deben.'),
-      form));
-    setTimeout(() => email.focus(), 30);
-  }
-  async function enter(session) {
-    if (!session) return screenLogin();
-    let member = false;
-    try { member = await store.isMember(session.user.id); } catch (e) { member = false; }
-    if (!member) { await store.signOut(); return screenLogin('Tu cuenta no tiene acceso. Pide a un administrador que te agregue.'); }
-    S.user = session.user;
-    $('#topUser').textContent = session.user.email || 'Sesión activa';
-    $('#logoutBtn').hidden = false;
-    armInactivity();
-    await refresh();
-  }
-  async function logout(msg) {
-    try { await store.signOut(); } catch (e) { /* noop */ }
-    Object.assign(S, { user: null, clientes: [], pagos: [] });
-    $('#topUser').textContent = 'Acceso restringido';
-    $('#logoutBtn').hidden = true;
-    closeSheet(); screenLogin(msg);
-  }
-  $('#logoutBtn').addEventListener('click', () => logout());
-  let idleT;
-  function armInactivity() {
-    const reset = () => { clearTimeout(idleT); if (S.user) idleT = setTimeout(() => logout('Cerramos tu sesión por inactividad. Vuelve a entrar.'), INACTIVITY_MS); };
-    ['pointerdown', 'keydown', 'scroll'].forEach(ev => window.addEventListener(ev, reset, { passive: true }));
-    reset();
-  }
-
-  async function refresh() {
-    try { await load(); } catch (e) { console.error(e); toast('No se pudieron cargar los clientes'); }
-    render();
-  }
-
-  /* ---------------- Navegación (lista ↔ ficha) ---------------- */
-  const qid = () => new URLSearchParams(location.search).get('id');
+  /* ---------------- Navegación (lista ↔ ficha) dentro de la pestaña ---------------- */
+  const qid = () => new URLSearchParams(location.search).get('cliente');
   function go(id) {
     const q = new URLSearchParams(location.search);
-    if (id) q.set('id', id); else q.delete('id');
-    const s = q.toString().replace(/=(&|$)/g, '$1');
-    history.pushState(null, '', location.pathname + (s ? '?' + s : ''));
-    render(); window.scrollTo(0, 0);
+    q.set('tab', 'clientes');
+    if (id) q.set('cliente', id); else q.delete('cliente');
+    history.pushState(null, '', location.pathname + '?' + q.toString().replace(/=(&|$)/g, '$1'));
+    X.rerender(); window.scrollTo(0, 0);
   }
-  window.addEventListener('popstate', () => { if (S.user) render(); });
 
-  function render() {
-    if (!S.user) return;
-    app.innerHTML = '';
+  function view(body, ctx) {
+    X = ctx;
+    S.faltaSQL = !X.isDemo && X.clientes.length > 0 && !('etapa' in X.clientes[0]);
+    const root = h('div', { class: 'cli' });
+    body.append(root);
     const id = qid();
-    const c = id && S.clientes.find(x => x.id === id);
-    if (c) viewFicha(c); else viewLista();
+    const c = id && X.clientes.find(x => x.id === id);
+    const app = root;
+    if (c) viewFicha(c, app); else viewLista(app);
+    if (!S.cuentas.length && !S.guiones.length) cargarGuiones().then(() => { if (c && root.isConnected) { root.innerHTML = ''; viewFicha(c, root); } });
   }
+  window.BGClientes = { view, reset() { guionesP = null; } };
 
   function avisoSQL() {
     return S.faltaSQL ? h('div', { class: 'cli-aviso' }, h('b', null, 'Falta un paso para guardar contacto, etapa y seguimiento.'),
@@ -224,15 +132,13 @@
   /* =====================================================================
      LISTA
      ===================================================================== */
-  function viewLista() {
+  function viewLista(app) {
     const mes = mesActual();
     const cuentaMes = S.pagos.filter(p => p.mes === mes);
     const porCobrarMes = cuentaMes.reduce((s, p) => s + Math.max(0, Number(p.valor) - pagado(p)), 0);
     const cuenta = k => S.clientes.filter(c => etapaDe(c) === k).length;
 
-    app.append(h('div', { class: 'cli-head' },
-      h('div', null, h('p', { class: 'eyebrow' }, 'Clientes'), h('h1', { class: 'q' }, 'Tus clientes'),
-        h('p', { class: 'help' }, 'Contacto, etapa, cobros y guiones de cada cliente en un solo lugar.')),
+    app.append(h('div', { class: 'fin-tools cli-head' }, h('h2', { class: 'fin-h2' }, 'Clientes'),
       h('button', { type: 'button', class: 'btn primary', onclick: () => openEditor() }, icon('mas'), 'Nuevo cliente')));
     const aviso = avisoSQL(); if (aviso) app.append(aviso);
 
@@ -245,7 +151,7 @@
     const search = h('input', { class: 'fin-search cli-search', type: 'search', placeholder: 'Buscar por nombre, contacto o ciudad', 'aria-label': 'Buscar cliente', oninput: e => { S.buscar = e.target.value; drawList(); } });
     search.value = S.buscar;
     const filtros = h('div', { class: 'seg cli-seg', role: 'group', 'aria-label': 'Filtrar por etapa' }, [['todos', 'Todos'], ...Object.entries(ETAPAS).map(([k, v]) => [k, v.label])].map(([k, l]) =>
-      h('button', { type: 'button', 'aria-pressed': S.filtro === k ? 'true' : 'false', onclick: () => { S.filtro = k; render(); } }, l)));
+      h('button', { type: 'button', 'aria-pressed': S.filtro === k ? 'true' : 'false', onclick: () => { S.filtro = k; X.rerender(); } }, l)));
     app.append(h('div', { class: 'cli-tools' }, h('div', { class: 'cli-search-w' }, icon('buscar', 'fin-ico cli-search-ico'), search), filtros));
 
     const list = h('div', { class: 'cli-list' });
@@ -278,7 +184,7 @@
   /* =====================================================================
      FICHA
      ===================================================================== */
-  function viewFicha(c) {
+  function viewFicha(c, app) {
     const e = etapaDe(c), k = cuentaDe(c), g = guionesDe(c);
     const tel = String(c.telefono || '').replace(/[^\d+]/g, '');
     const wa = tel ? 'https://wa.me/' + (tel.startsWith('+') ? tel.slice(1) : (tel.length === 10 ? '57' + tel : tel)) : null;
@@ -303,8 +209,8 @@
       c.correo ? act('mail', 'Correo', { href: 'mailto:' + c.correo }) : null,
       act('doc', 'Cotizar', { onclick: () => handoff('brandgo-cliente-cotizar', { v: 1, nombre: c.nombre }, 'cotizador.html') }),
       act('cobro', 'Cobrar', { onclick: () => handoff('brandgo-cliente-cobro', { v: 1, nombre: c.nombre, tipoId: c.tipo_id || 'NIT', id: c.num_id || '', direccion: c.direccion || '', contacto: c.contacto || '' }, 'cuenta-de-cobro.html') }),
-      act('pago', 'Registrar pago', { onclick: () => handoff('brandgo-handoff-pago', { v: 1, cliente_id: c.id }, 'finanzas.html' + (isDemo ? '?demo' : '')) }),
-      act('video', 'Guiones', { href: g.cuenta ? 'guiones.html?cuenta=' + g.cuenta.id + (isDemo ? '&demo' : '') : 'guiones.html' + (isDemo ? '?demo' : '') })));
+      act('pago', 'Registrar pago', { onclick: () => X.openPago({ cliente_id: c.id }) }),
+      act('video', 'Guiones', { href: g.cuenta ? 'guiones.html?cuenta=' + g.cuenta.id + (isDemo() ? '&demo' : '') : 'guiones.html' + (isDemo() ? '?demo' : '') })));
 
     const grid = h('div', { class: 'cli-grid' });
     app.append(grid);
@@ -341,8 +247,8 @@
           h('span', { class: 'cli-line-t' }, h('b', null, monthLabel(p.mes)), h('small', null, [p.concepto, ...(p.cuentas || []).map(x => x.numero)].filter(Boolean).join(' · ') || (CAT[p.categoria] || CAT.servicio).label)),
           h('span', { class: 'cli-line-v' }, h('b', null, money(p.valor)), estadoChip(estado(p))))))
           : h('p', { class: 'help cli-none' }, 'Todavía no hay cobros para este cliente. Usa «Registrar pago».')),
-      h('section', { class: 'block cli-card' }, h('div', { class: 'cli-card-h' }, h('h2', null, 'Guiones'), g.cuenta ? h('a', { class: 'btn small ghost', href: 'guiones.html?cuenta=' + g.cuenta.id + (isDemo ? '&demo' : '') }, 'Abrir') : null),
-        g.guiones.length ? h('div', { class: 'cli-lines' }, g.guiones.slice(0, 6).map(x => h('a', { class: 'cli-line link', href: 'guiones.html?g=' + x.id + (isDemo ? '&demo' : '') },
+      h('section', { class: 'block cli-card' }, h('div', { class: 'cli-card-h' }, h('h2', null, 'Guiones'), g.cuenta ? h('a', { class: 'btn small ghost', href: 'guiones.html?cuenta=' + g.cuenta.id + (isDemo() ? '&demo' : '') }, 'Abrir') : null),
+        g.guiones.length ? h('div', { class: 'cli-lines' }, g.guiones.slice(0, 6).map(x => h('a', { class: 'cli-line link', href: 'guiones.html?g=' + x.id + (isDemo() ? '&demo' : '') },
           h('span', { class: 'cli-line-t' }, h('b', null, x.titulo), h('small', null, 'Editado ' + dateShort(x.updated_at))), icon('flecha', 'fin-ico cli-row-go'))))
           : h('p', { class: 'help cli-none' }, g.cuenta ? 'Esta cuenta aún no tiene guiones.' : 'No hay una cuenta de guiones con este nombre. Créala en Guiones con el mismo nombre y aparecerá aquí.')));
     grid.append(left, right);
@@ -356,11 +262,11 @@
       if (S.faltaSQL) { toast('Corre supabase/clientes.sql para guardar notas'); return; }
       add.disabled = true;
       const nueva = { id: Date.now().toString(36), fecha: todayISO(), texto: t.slice(0, 1000), autor: S.user.email || '' };
-      try { await store.update(c.id, { seguimiento: [...(c.seguimiento || []), nueva] }); toast('Nota guardada'); await refresh(); }
+      try { await upd(c.id, { seguimiento: [...(c.seguimiento || []), nueva] }); toast('Nota guardada'); await refresh(); }
       catch (e) { console.error(e); toast('No se pudo guardar la nota'); add.disabled = false; }
     } }, 'Agregar nota');
     const borrar = async n => {
-      try { await store.update(c.id, { seguimiento: (c.seguimiento || []).filter(x => x.id !== n.id) }); toast('Nota eliminada'); await refresh(); }
+      try { await upd(c.id, { seguimiento: (c.seguimiento || []).filter(x => x.id !== n.id) }); toast('Nota eliminada'); await refresh(); }
       catch (e) { toast('No se pudo eliminar'); }
     };
     return h('section', { class: 'block cli-card' },
@@ -381,21 +287,8 @@
   /* =====================================================================
      HOJA: crear / editar cliente
      ===================================================================== */
-  let sheetEl = null;
-  function openSheet(title, sub, content, actions) {
-    closeSheet();
-    const card = h('div', { class: 'fin-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, style: pv('violeta') },
-      h('div', { class: 'fin-sheet-h' }, h('div', null, h('h2', null, title), sub ? h('p', { class: 'help' }, sub) : null),
-        h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Cerrar', onclick: closeSheet }, '✕')),
-      h('div', { class: 'fin-sheet-b' }, content),
-      h('div', { class: 'fin-sheet-f' }, actions));
-    sheetEl = h('div', { class: 'fin-overlay', onclick: e => { if (e.target === sheetEl) closeSheet(); } }, card);
-    document.body.append(sheetEl);
-    document.body.style.overflow = 'hidden';
-    const first = card.querySelector('input'); if (first) setTimeout(() => first.focus(), 40);
-  }
-  function closeSheet() { if (sheetEl) { sheetEl.remove(); sheetEl = null; document.body.style.overflow = ''; } }
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+  const openSheet = (t, sub, content, actions) => X.openSheet(t, sub, content, actions, 'violeta');
+  const closeSheet = () => X.closeSheet();
 
   function openEditor(c) {
     const edit = !!c;
@@ -443,12 +336,12 @@
       }
       try {
         let r;
-        try { r = edit ? await store.update(c.id, row) : await store.insert(row); }
+        try { r = edit ? await upd(c.id, row) : await ins(row); }
         catch (x) {
           // La base aún no tiene las columnas nuevas: guarda lo básico y avisa
           if (!/column|schema cache/i.test(x.message || '')) throw x;
           EXTRA.forEach(k => delete row[k]); delete row.activo;
-          r = edit ? await store.update(c.id, row) : await store.insert(row);
+          r = edit ? await upd(c.id, row) : await ins(row);
           S.faltaSQL = true;
         }
         closeSheet(); toast(edit ? 'Cliente actualizado' : 'Cliente creado');
@@ -459,12 +352,4 @@
     openSheet(edit ? 'Editar cliente' : 'Nuevo cliente', 'Es el mismo cliente que ves en Finanzas.', content, [h('button', { type: 'button', class: 'btn', onclick: closeSheet }, 'Cancelar'), save]);
   }
 
-  /* ---------------- Arranque ---------------- */
-  document.getElementById('brandLogo').src = A.logo;
-  (async function boot() {
-    if (!store) return screenSetup();
-    let s = null;
-    try { s = await store.session(); } catch (e) { s = null; }
-    enter(s);
-  })();
 })();

@@ -7,41 +7,47 @@
    - Filtros y pasos como chips deslizables; el activo es una píldora negra.
    - Tarjetas pastel para las herramientas y accesos rápidos.
    - Hojas que suben desde abajo, con agarradera.
-   En computador este archivo no hace nada.
+   Desde diciembre de 2026 la misma estética (colores, tarjetas, píldoras) se usa también en
+   computador: ver «ESTÉTICA APP EN COMPUTADOR» al final. Lo de este bloque es solo para celular.
    ===================================================================== */
 
 /* La fecha del Inicio también se ve en computador, como rótulo */
 .home2-date { margin: 0 0 6px; font-size: 13px; font-weight: 500; color: var(--ink-3); }
 .mnav { display: none; }
 
+/* ---------- Colores y medidas de la estética app (todas las pantallas) ---------- */
+:root, :root:not([data-theme="dark"]) {
+  --shell: #F4F5F7;
+  --bg: #F4F5F7;
+  --paper: #FFFFFF;
+  --subtle: #F7F8FA;
+  --track: #ECEDF0;
+  --line: #E9EAED;
+  --r-m: 20px;
+  --m-shadow: 0 1px 2px rgba(17,17,19,.04), 0 4px 14px rgba(17,17,19,.04);
+  --m-float: 0 2px 6px rgba(17,17,19,.06), 0 14px 36px rgba(17,17,19,.14);
+  --m-tint: radial-gradient(120% 80% at 0% 0%, #DDF5EA 0%, transparent 55%), radial-gradient(110% 90% at 100% 0%, #DCE8FB 0%, transparent 60%), radial-gradient(80% 60% at 60% 10%, #EEE8FD 0%, transparent 70%);
+}
+html:root[data-theme="dark"] {
+  --shell: #0B0B0D;
+  --bg: #0B0B0D;
+  --paper: #17171B;
+  --subtle: #1C1C21;
+  --track: #232328;
+  --r-m: 20px;
+  --m-shadow: 0 1px 2px rgba(0,0,0,.4);
+  --m-float: 0 2px 6px rgba(0,0,0,.4), 0 14px 36px rgba(0,0,0,.55);
+  --m-tint: radial-gradient(120% 80% at 0% 0%, rgba(52,160,110,.16) 0%, transparent 55%), radial-gradient(110% 90% at 100% 0%, rgba(80,120,230,.18) 0%, transparent 60%), radial-gradient(80% 60% at 60% 10%, rgba(140,110,250,.14) 0%, transparent 70%);
+}
+
+body { background: var(--bg); }
+/* Tinte de color arriba, como en la referencia */
+body::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: 340px; background: var(--m-tint); pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+
+
 @media (max-width: 700px) {
-  :root, :root:not([data-theme="dark"]) {
-    --bg: #F4F5F7;
-    --paper: #FFFFFF;
-    --subtle: #F7F8FA;
-    --track: #ECEDF0;
-    --line: #E9EAED;
-    --r-m: 20px;
-    --m-shadow: 0 1px 2px rgba(17,17,19,.04), 0 4px 14px rgba(17,17,19,.04);
-    --m-float: 0 2px 6px rgba(17,17,19,.06), 0 14px 36px rgba(17,17,19,.14);
-    --m-tint: radial-gradient(120% 80% at 0% 0%, #DDF5EA 0%, transparent 55%), radial-gradient(110% 90% at 100% 0%, #DCE8FB 0%, transparent 60%), radial-gradient(80% 60% at 60% 10%, #EEE8FD 0%, transparent 70%);
-  }
-  :root[data-theme="dark"] {
-    --bg: #0B0B0D;
-    --paper: #17171B;
-    --subtle: #1C1C21;
-    --track: #232328;
-    --r-m: 20px;
-    --m-shadow: 0 1px 2px rgba(0,0,0,.4);
-    --m-float: 0 2px 6px rgba(0,0,0,.4), 0 14px 36px rgba(0,0,0,.55);
-    --m-tint: radial-gradient(120% 80% at 0% 0%, rgba(52,160,110,.16) 0%, transparent 55%), radial-gradient(110% 90% at 100% 0%, rgba(80,120,230,.18) 0%, transparent 60%), radial-gradient(80% 60% at 60% 10%, rgba(140,110,250,.14) 0%, transparent 70%);
-  }
-
-  body { background: var(--bg); font-size: 15px; }
-  /* Tinte de color arriba, como en la referencia */
-  body::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: 340px; background: var(--m-tint); pointer-events: none;
-    -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
-
+  body { font-size: 15px; }
   /* ---------- Encabezado: botones redondos y título ---------- */
   .topbar, :root:not([data-theme="dark"]) .topbar, :root[data-theme="dark"] .topbar {
     background: color-mix(in srgb, var(--bg) 70%, transparent); border-bottom: 0;
@@ -311,4 +317,119 @@
   .cli-grid { display: flex; flex-direction: column-reverse; gap: 16px; }
   .cli-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
   .cli-nota-new .btn { align-self: stretch; justify-content: center; }
+}
+
+/* =====================================================================
+   ESTÉTICA APP EN COMPUTADOR (≥ 701 px)
+   La misma línea del celular: fondo gris con tinte suave arriba, tarjetas blancas sin borde
+   de 20 px, botones en píldora, filtros con la opción activa en negro y mosaicos pastel.
+   Se conserva la barra lateral; desaparece el marco del «panel flotante».
+   ===================================================================== */
+@media (min-width: 701px) {
+  /* Lienzo único: sin marco, el gris llega a los bordes y la barra lateral va sobre él */
+  html, html.has-sb { background: var(--bg); }
+  body, html.has-sb body { background: transparent; }
+  html.has-sb body::after { display: none; }
+  html.has-sb .topbar { top: 0; margin-top: 0; }
+  html.has-sb .nav { bottom: 16px; border-radius: 999px; }
+  .sb, :root[data-theme="dark"] .sb { background: transparent; }
+  .sb-item.on, :root[data-theme="dark"] .sb-item.on { background: var(--paper); box-shadow: var(--m-shadow); border-radius: 12px; }
+  .sb-user { background: var(--paper); box-shadow: var(--m-shadow); border: 0; border-radius: 16px; }
+
+  /* Barra superior transparente; botones en píldora blanca */
+  .topbar, :root:not([data-theme="dark"]) .topbar, :root[data-theme="dark"] .topbar {
+    background: color-mix(in srgb, var(--bg) 72%, transparent); border-bottom: 0;
+    backdrop-filter: saturate(1.6) blur(18px); -webkit-backdrop-filter: saturate(1.6) blur(18px);
+  }
+  .topbar-in { min-height: 64px; padding: 12px 28px; }
+  .topbar .btn.ghost.small, .topbar .btn.small, .topbar a.btn, .topbar #resetBtn { height: 38px; min-height: 38px; padding: 0 16px; border-radius: 999px; background: var(--paper); box-shadow: var(--m-shadow); border: 0; color: var(--ink) !important; font-weight: 500; }
+  .topbar .sb-show { width: 38px; height: 38px; border-radius: 999px; background: var(--paper); box-shadow: var(--m-shadow); }
+
+  /* Superficies: tarjetas blancas sin borde */
+  .block, .total-bar, .svc, .deliv, .fin-tile, .fin-table-wrap, .fin-nom-sum, .fin-person, .fin-mcard, .fin-fpanel, .item,
+  .gui-account, .gui-script, .gui-rules, .gui-card, .fin-hero, .gui-stat, .pv-toggle, .fin-pick-p, .cli-list, .fin-li,
+  :root[data-theme="dark"] .item, :root[data-theme="dark"] .fin-hero, :root[data-theme="dark"] .fin-person, :root[data-theme="dark"] .fin-table-wrap {
+    border: 0; border-radius: var(--r-m); box-shadow: var(--m-shadow); background: var(--paper);
+  }
+  .money, .mate, .cat-item { border-radius: 14px; }
+  .cat-item { border-color: transparent; background: var(--paper); box-shadow: var(--m-shadow); }
+
+  /* Campos y botones */
+  .field, .area, .select, .money.small { border-radius: 12px; }
+  .fin-search, .gui-search, .cli-search { min-height: 42px; border-radius: 999px !important; background: var(--paper) !important; border: 0 !important; box-shadow: var(--m-shadow) !important; }
+  .btn, .btn.small { border-radius: 12px; }
+  .btn.primary, .btn.huge.primary { border-radius: 999px; }
+  .btn:not(.primary):not(.ghost):not(.tint):not(.danger) { border-color: transparent; box-shadow: var(--m-shadow); }
+  .icon-btn { border-radius: 999px; }
+
+  /* Filtros y pasos: píldoras blancas, la activa en negro */
+  .seg, :root[data-theme="dark"] .seg { background: transparent; border: 0; padding: 0; gap: 6px; box-shadow: none; }
+  .seg button { height: 36px; padding: 0 16px !important; border-radius: 999px; background: var(--paper); box-shadow: var(--m-shadow); color: var(--ink-2); border: 0; }
+  .seg button:hover { background: var(--paper); color: var(--ink); }
+  .seg button[aria-pressed="true"], :root[data-theme="dark"] .seg button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); box-shadow: none; }
+  .theme-switch, :root[data-theme="dark"] .theme-switch { background: var(--paper); box-shadow: var(--m-shadow); border: 0; }
+  .step-pill, :root[data-theme="dark"] .step-pill { border: 0; border-radius: 999px; background: var(--paper); box-shadow: var(--m-shadow); color: var(--ink-2); }
+  .step-pill i { border-radius: 999px; }
+  .step-pill.active, :root[data-theme="dark"] .step-pill.active { background: var(--primary); color: var(--on-primary); box-shadow: none; }
+  .step-pill.active i { background: transparent; border-color: color-mix(in srgb, var(--on-primary) 40%, transparent); color: var(--on-primary); }
+
+  /* Barra de pasos del asistente: píldora flotante */
+  .nav, :root:not([data-theme="dark"]) .nav, :root[data-theme="dark"] .nav {
+    left: auto; right: 24px; padding: 8px; border: 0; border-radius: 999px;
+    background: color-mix(in srgb, var(--paper) 92%, transparent); box-shadow: var(--m-float), 0 0 0 1px var(--line);
+  }
+  html.has-sb:not(.sb-closed) .nav { left: calc(var(--sb-w) + 24px); }
+  html.has-sb.sb-closed .nav { left: 24px; }
+  .nav-in .btn { border-radius: 999px; }
+  .nav .progress { display: none; }
+
+  /* Inicio: mosaicos pastel */
+  .tool { border: 0; border-radius: 24px; box-shadow: none; background: var(--c-bg, var(--paper)); }
+  .tool:hover { box-shadow: var(--m-shadow); background: var(--c-bg, var(--paper)); transform: translateY(-2px); }
+  .tool.t-violeta { --c: var(--p-violeta); --c-bg: var(--p-violeta-bg); }
+  .tool.t-naranja { --c: var(--p-naranja); --c-bg: var(--p-naranja-bg); }
+  .tool.t-azul { --c: var(--p-azul); --c-bg: var(--p-azul-bg); }
+  .tool.t-verde { --c: var(--p-verde); --c-bg: var(--p-verde-bg); }
+  .tool.t-rosa { --c: var(--p-rosa); --c-bg: var(--p-rosa-bg); }
+  .tool-k { color: var(--c); }
+  .tool-ico span { border: 0; background: color-mix(in srgb, var(--paper) 75%, transparent); }
+  .tool-f { border-top: 0; }
+  .tool-top .chip { background: color-mix(in srgb, var(--paper) 70%, transparent); color: var(--c); border: 0; }
+  .tool-f .btn, .tool-f .btn.primary { border-radius: 999px; background: var(--paper) !important; color: var(--ink) !important; border: 0; box-shadow: none; }
+
+  /* Finanzas: accesos pastel, mes en píldora y pestañas en riel blanco */
+  .fin-quick .btn.tint, .fin-quick .btn { border-radius: 18px; min-height: 48px; padding: 0 18px; }
+  .fin-quick .btn .fin-ico { padding: 5px; box-sizing: content-box; border-radius: 10px; background: var(--paper); }
+  .fin-bar, :root[data-theme="dark"] .fin-bar { border: 0 !important; background: transparent !important; box-shadow: none !important; align-items: center; gap: 12px; }
+  .fin-tabs, :root[data-theme="dark"] .fin-tabs { align-self: center; padding: 5px !important; gap: 2px; border-radius: 999px; background: var(--paper) !important; box-shadow: var(--m-shadow); }
+  .fin-tabs button, :root[data-theme="dark"] .fin-tabs button { height: 40px; padding: 0 16px; border-radius: 999px !important; color: var(--ink-2); }
+  .fin-tabs button.on, :root[data-theme="dark"] .fin-tabs button.on { color: var(--brand); background: var(--brand-soft) !important; }
+  .fin-tabs button.on::after { display: none !important; }
+  .fin-bar .fin-month { margin: 0 !important; height: 50px; padding: 4px; border-radius: 999px; background: var(--paper); box-shadow: var(--m-shadow); display: flex; align-items: center; }
+  .fin-month .icon-btn { width: 42px; height: 42px; border: 0; box-shadow: none; background: var(--track); }
+  .fin-month .field { border: 0 !important; box-shadow: none !important; background: transparent !important; text-align: center; font-weight: 600; }
+  .fin-table thead th, :root[data-theme="dark"] .fin-table thead th { background: transparent; }
+  .fin-table td.acts .btn.small { border-radius: 999px; background: var(--track); border: 0; box-shadow: none; }
+
+  /* Hojas: tarjeta grande y redondeada */
+  .fin-sheet { border: 0; border-radius: 28px; box-shadow: var(--m-float); }
+  .fin-sheet-f { background: var(--paper); }
+  .fin-sheet-f .btn { border-radius: 999px; }
+  .pop { border-radius: 18px; box-shadow: var(--m-float); border: 0; }
+
+  /* Clientes: acciones como botones redondos con etiqueta */
+  .cli-row { border-bottom-color: var(--line); }
+  .cli-hero { padding: 22px; border-radius: var(--r-m); background: var(--paper); box-shadow: var(--m-shadow); }
+  .cli-acts { gap: 18px; }
+  .cli-act { flex-direction: column; height: auto; padding: 0; gap: 6px; border: 0; background: none; box-shadow: none; width: 70px; }
+  .cli-act:hover { background: none; }
+  .cli-act:hover .cli-act-i { transform: translateY(-2px); }
+  .cli-act small { font-size: 12px; color: var(--ink-2); text-align: center; line-height: 1.2; }
+  .cli-act-i { width: 52px; height: 52px; background: var(--paper); color: var(--ink); box-shadow: var(--m-shadow); transition: transform .15s var(--ease, ease); }
+  .cli-act-i .fin-ico { width: 21px; height: 21px; }
+  .cli-act:first-child .cli-act-i { background: var(--primary); color: var(--on-primary); }
+  .cli-stat { border-radius: var(--r-m); padding: 16px 18px; min-height: 92px; justify-content: space-between; }
+
+  /* Guiones */
+  .gui-sticky { border: 0; border-radius: var(--r-m); box-shadow: var(--m-float); }
 }

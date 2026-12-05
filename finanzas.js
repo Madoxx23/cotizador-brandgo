@@ -313,6 +313,8 @@
     $('#topUser').textContent = session.user.email || 'Sesión activa';
     $('#logoutBtn').hidden = false;
     armInactivity();
+    const qTab = new URLSearchParams(location.search).get('tab');
+    if (qTab && TABS.some(t => t[0] === qTab)) S.tab = qTab;
     await refresh();
     const cot = takeCotizacion();
     if (cot) openImport(cot);
@@ -387,6 +389,15 @@
     return s;
   }
 
+  // La pestaña de Clientes deja huella en la URL para volver con «atrás» a la lista o a la ficha
+  function syncTabUrl() {
+    const q = new URLSearchParams(location.search);
+    if (S.tab === 'clientes') q.set('tab', 'clientes'); else q.delete('tab');
+    q.delete('cliente');
+    const s = q.toString().replace(/=(&|$)/g, '$1');
+    history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
+  }
+  window.addEventListener('popstate', () => { if (!S.user) return; const t = new URLSearchParams(location.search).get('tab'); S.tab = t && TABS.some(x => x[0] === t) ? t : S.tab; render(false); });
   const TABS = [['meses', 'ME', 'Meses'], ['resumen', 'RS', 'Resumen'], ['pagos', 'PG', 'Pagos'], ['gastos', 'GS', 'Gastos'], ['nomina', 'NO', 'Nómina'], ['clientes', 'CL', 'Clientes']];
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -400,7 +411,7 @@
     if (!S.user) return;
     S.anim = anim !== false && !reduceMotion;
     if (S._selKey !== S.tab + S.mes) { S.sel.clear(); S._selKey = S.tab + S.mes; }
-    if (!['pagos', 'gastos', 'clientes'].includes(S.tab)) drawBulk();
+    if (!['pagos', 'gastos'].includes(S.tab)) drawBulk();
     app.innerHTML = '';
     const monthInput = h('input', { type: 'month', class: 'field', id: 'fin-mes', value: S.mes.slice(0, 7), 'aria-label': 'Mes', onchange: e => { if (e.target.value) { S.mes = e.target.value + '-01'; refresh(); } } });
     app.append(
@@ -411,7 +422,7 @@
           h('button', { type: 'button', class: 'btn tint fin-qa2', style: { '--c': 'var(--p-violeta)', '--c-bg': 'var(--p-violeta-bg)', '--c-bd': 'var(--p-violeta-bd)' }, onclick: () => openGasto() }, icon('gastar'), 'Registrar gasto'),
           h('button', { type: 'button', class: 'btn tint fin-qa2', style: { '--c': 'var(--p-verde)', '--c-bg': 'var(--p-verde-bg)', '--c-bd': 'var(--p-verde-bd)' }, onclick: () => openNomina() }, icon('nominaPago'), 'Pagar nómina'))),
       h('div', { class: 'fin-bar' },
-        h('nav', { class: 'fin-tabs', 'aria-label': 'Secciones' }, TABS.map(([k, ab, lb]) => h('button', { type: 'button', class: S.tab === k ? 'on' : '', 'aria-current': S.tab === k ? 'page' : null, onclick: () => { S.tab = k; render(); } }, icon(k), h('span', null, lb)))),
+        h('nav', { class: 'fin-tabs', 'aria-label': 'Secciones' }, TABS.map(([k, ab, lb]) => h('button', { type: 'button', class: S.tab === k ? 'on' : '', 'aria-current': S.tab === k ? 'page' : null, onclick: () => { S.tab = k; syncTabUrl(); render(); } }, icon(k), h('span', null, lb)))),
         h('div', { class: 'fin-month' },
           h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Mes anterior', onclick: () => { S.mes = addMonths(S.mes, -1); refresh(); } }, '‹'),
           monthInput,
@@ -1027,27 +1038,16 @@
   /* =====================================================================
      CLIENTES
      ===================================================================== */
+  // La lista y la ficha de cada cliente viven en clientes.js (BGClientes)
+  const ctxClientes = {
+    get clientes() { return S.clientes; }, get pagos() { return S.all.pagos; }, get user() { return S.user; },
+    get store() { return store; }, isDemo,
+    refresh: () => refresh(), rerender: () => render(false),
+    openPago: pre => openPago(pre), openSheet: (...a) => openSheet(...a), closeSheet: () => closeSheet()
+  };
   function viewClientes(body) {
-    drawBulk('clientes');
-    body.append(h('div', { class: 'fin-tools fin-rise' }, h('h2', { class: 'fin-h2' }, 'Clientes'),
-      h('button', { type: 'button', class: 'btn primary', onclick: () => openCliente() }, icon('mas'), 'Nuevo cliente')));
-    if (!S.clientes.length) { body.append(h('div', { class: 'block fin-empty fin-rise' }, h('h3', null, 'Aún no hay clientes'), h('p', { class: 'help' }, 'Crea el perfil de cada cliente con su categoría, el valor que representa y su día de pago.'))); return; }
-    body.append(h('div', { class: 'fin-rise' }, filterBar('clientes', CAT_ING, 'Buscar cliente')), leyendaValor());
-    const rows = applyFilters('clientes', S.clientes);
-    if (!rows.length) { body.append(emptyFiltered()); return; }
-    body.append(h('div', { class: 'fin-table-wrap fin-rise' }, h('table', { class: 'fin-table t-clientes' },
-      h('thead', null, h('tr', null, selHead(rows.map(c => c.id)), ...['Cliente', 'Categoría', 'Valor', 'Día de pago', monthLabel(S.mes), ''].map((c, i) => h('th', { class: i === 2 ? 'num' : '' }, thLabel(c))))),
-      h('tbody', null, rows.map(c => {
-        const p = S.pagos.find(x => x.cliente_id === c.id);
-        return h('tr', { class: (c.activo ? '' : 'off') + (S.sel.has(c.id) ? ' picked' : '') },
-          selCell(c.id),
-          h('td', { class: 'name' }, h('div', { class: 'fin-cell-name' }, avatar(c, 26), h('div', null, h('b', null, c.nombre), c.activo ? (c.notas ? h('small', null, c.notas) : null) : h('small', null, 'Inactivo')))),
-          h('td', null, chip(c.categoria, CAT_ING)),
-          h('td', { class: 'num strong' }, valChip(c.valor)),
-          h('td', null, c.dia_pago ? h('span', { class: 'fin-date' }, h('i'), 'Día ' + c.dia_pago) : h('span', { class: 'fin-muted' }, '—')),
-          h('td', null, p ? estadoChip(estado(p)) : h('span', { class: 'fin-muted' }, 'Sin cobro')),
-          h('td', { class: 'acts' }, rowActions('clientes', c, [['Ficha', () => { location.href = 'clientes.html?id=' + encodeURIComponent(c.id) + (isDemo ? '&demo' : ''); }], ['Registrar pago', () => openPago({ cliente_id: c.id })], ['Editar', () => openCliente(c)]])));
-      })))));
+    if (window.BGClientes) window.BGClientes.view(body, ctxClientes);
+    else body.append(h('div', { class: 'block fin-empty' }, h('h3', null, 'No se pudo cargar Clientes'), h('p', { class: 'help' }, 'Recarga la página.')));
   }
 
   /* =====================================================================

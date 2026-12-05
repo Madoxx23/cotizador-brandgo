@@ -48,23 +48,6 @@
       ]
     },
     {
-      "source": "/clientes(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-store"
-        },
-        {
-          "key": "X-Robots-Tag",
-          "value": "noindex, nofollow"
-        },
-        {
-          "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
-        }
-      ]
-    },
-    {
       "source": "/guiones(.*)",
       "headers": [
         {
@@ -98,12 +81,12 @@
   "redirects": [
     {
       "source": "/crm",
-      "destination": "/clientes.html",
+      "destination": "/finanzas.html?tab=clientes",
       "permanent": false
     },
     {
       "source": "/crm/:path*",
-      "destination": "/clientes.html",
+      "destination": "/finanzas.html?tab=clientes",
       "permanent": false
     }
   ]
