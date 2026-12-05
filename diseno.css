@@ -1229,7 +1229,7 @@ h1, h2, h3, .q, .home2-q, .fin-h2, .gui-hero h1 { font-family: var(--font); }
 .cli-colk.vacia .cli-colk-b::after { content: "Arrastra aquí"; display: grid; place-items: center; flex: 1; min-height: 90px; border-radius: 14px;
   border: 1.5px dashed color-mix(in srgb, var(--c) 30%, transparent); color: color-mix(in srgb, var(--c) 70%, var(--ink-3)); font-size: 12.5px; }
 .cli-kcard { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; background: var(--paper); box-shadow: var(--m-shadow, 0 1px 2px rgba(16,24,40,.06));
-  cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .18s var(--ease, ease), box-shadow .18s ease, opacity .15s ease; }
+  cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .18s var(--ease, ease), opacity .15s ease; }
 .cli-kcard:hover { transform: translateY(-1px); box-shadow: 0 6px 18px -8px rgba(16,24,40,.22); }
 .cli-kcard:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 /* Cabecera: avatar · nombre y contacto · botón de notas */
@@ -1272,10 +1272,24 @@ h1, h2, h3, .q, .home2-q, .fin-h2, .gui-hero h1 { font-family: var(--font); }
 .cli-kcard.levantada { opacity: .35; transform: none; box-shadow: none; }
 .cli-kcard.cayo { animation: cliCayo .32s cubic-bezier(.2,.9,.25,1.2) both; }
 @keyframes cliCayo { from { transform: scale(.94); } to { transform: none; } }
-.cli-kghost { position: fixed; z-index: 1000; pointer-events: none; cursor: grabbing; will-change: transform; margin: 0;
-  box-shadow: 0 18px 40px -12px rgba(16,24,40,.35), 0 0 0 1px var(--line); transition: none; }
-html.cli-arrastrando, html.cli-arrastrando * { cursor: grabbing !important; }
-html.cli-arrastrando body { user-select: none; -webkit-user-select: none; }
+/* La copia flotante: su propia capa (will-change + contain), arriba a la izquierda y movida solo con
+   transform (posición e inclinación). La sombra grande va en ::after y solo cambia su opacidad, así
+   mover la copia nunca la repinta: la capa ya pintada solo se desplaza. */
+.cli-kghost { position: fixed; left: 0; top: 0; z-index: 1000; margin: 0; pointer-events: none; will-change: transform; contain: layout paint style;
+  transition: none; box-shadow: 0 0 0 1px var(--line); }
+.cli-kghost::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 18px 40px -12px rgba(16,24,40,.38); opacity: 0; transition: opacity .18s ease; }
+.cli-kghost.arriba::after { opacity: 1; }
+.cli-kghost.cayendo { transition: transform .26s cubic-bezier(.2,.9,.25,1); }
+.cli-kghost.cayendo::after { opacity: 0; }
+.cli-kcard.esperando { opacity: 0; transition: none; }
+/* Mientras se arrastra: cursor solo en el body (no en todos los elementos: recalcular estilos de toda
+   la página al empezar y al soltar era un tirón), sin hover en las demás tarjetas y sin el encaje del
+   desplazamiento, que peleaba con el desplazamiento automático. */
+body.cli-arrastrando { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+body.cli-arrastrando .cli-board { scroll-snap-type: none; }
+body.cli-arrastrando .cli-kcard { pointer-events: none; transition: none; }
+body.cli-arrastrando .cli-kcard:hover { transform: none; box-shadow: var(--m-shadow, 0 1px 2px rgba(16,24,40,.06)); }
 @media (prefers-reduced-motion: reduce) { .cli-kcard, .cli-kcard.cayo { transition: none; animation: none; } }
 
 /* Hoja «Cuenta de cobro» desde un cliente: un bloque por servicio */

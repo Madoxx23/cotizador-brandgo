@@ -395,59 +395,110 @@
     return card;
   }
 
+  /* Arrastre del tablero, pensado para ir a 60 fps:
+     · El movimiento del puntero solo guarda la posición. Todo se dibuja una vez por cuadro, en
+       requestAnimationFrame, aunque el mouse mande cientos de eventos por segundo.
+     · En cada cuadro solo se escribe (transform de la copia flotante) y nunca se mide nada del
+       DOM. Las medidas de las columnas se toman al empezar y solo se vuelven a tomar si el
+       tablero o la página se desplazaron. Así se evita recalcular el diseño en cada cuadro.
+     · Qué columna está debajo se calcula con esas medidas, no con elementFromPoint.
+     · Al soltar, la copia vuela con transform hasta su lugar en la columna nueva. */
   let arrastreAC = null; // los oyentes de la ventana del tablero anterior se quitan al dibujar otro
   function arrastre(board, cols, totales) {
     if (arrastreAC) arrastreAC.abort();
     arrastreAC = new AbortController();
     const sig = { signal: arrastreAC.signal };
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let st = null, raf = 0;
-    const colAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest('.cli-colk'); };
+
+    function medir() {
+      st.bRect = board.getBoundingClientRect();
+      st.rects = [...board.querySelectorAll('.cli-colk')].map(el => { const r = el.getBoundingClientRect(); return { el, l: r.left, r: r.right }; });
+      st.sl = board.scrollLeft; st.sy = window.scrollY;
+    }
+    const colEn = x => { for (const c of st.rects) if (x >= c.l - 6 && x <= c.r + 6) return c.el; return null; };
+
     function start() {
       clearTimeout(st.timer);
       const r = st.card.getBoundingClientRect();
-      st.on = true; st.dx = st.x0 - r.left; st.dy = st.y0 - r.top;
-      st.ghost = st.card.cloneNode(true);
-      st.ghost.classList.add('cli-kghost');
-      Object.assign(st.ghost.style, { width: r.width + 'px', left: '0px', top: '0px' });
-      document.body.append(st.ghost);
+      st.on = true; st.dx = st.x0 - r.left; st.dy = st.y0 - r.top; st.w = r.width;
+      const g = st.card.cloneNode(true);
+      g.classList.add('cli-kghost');
+      g.removeAttribute('tabindex');
+      g.style.width = r.width + 'px';
+      g.style.transform = 'translate3d(' + r.left + 'px,' + r.top + 'px,0)';
+      document.body.append(g);
+      st.ghost = g;
       st.card.classList.add('levantada');
-      document.documentElement.classList.add('cli-arrastrando');
+      document.body.classList.add('cli-arrastrando');
       if (navigator.vibrate && st.type !== 'mouse') navigator.vibrate(12);
-      move(st.x, st.y);
-      raf = requestAnimationFrame(auto);
+      medir();
+      st.dirty = true;
+      raf = requestAnimationFrame(frame);
+      // la copia "se levanta" con una inclinación pequeña (clase aparte: solo transform y opacidad)
+      requestAnimationFrame(() => { if (st && st.ghost === g) g.classList.add('arriba'); });
     }
-    function move(x, y) {
-      st.x = x; st.y = y;
-      // solo transform: la tarjeta flotante no recalcula la página
-      st.ghost.style.transform = `translate3d(${x - st.dx}px, ${y - st.dy}px, 0) rotate(2deg)`;
-      const col = colAt(x, y);
-      if (col !== st.over) { if (st.over) st.over.classList.remove('sobre'); st.over = col; if (col) col.classList.add('sobre'); }
-    }
-    // Cerca de los bordes, el tablero (y en el celular la página) se desplaza solo
-    function auto() {
+
+    function frame() {
       if (!st || !st.on) return;
-      const b = board.getBoundingClientRect(), edge = 56;
-      if (st.x < b.left + edge) board.scrollLeft -= 12; else if (st.x > b.right - edge) board.scrollLeft += 12;
-      if (st.y < 80) window.scrollBy(0, -10); else if (st.y > window.innerHeight - 90) window.scrollBy(0, 10);
-      const col = colAt(st.x, st.y);
-      if (col !== st.over) move(st.x, st.y);
-      raf = requestAnimationFrame(auto);
+      // Desplazamiento automático cerca de los bordes (con la medida guardada del tablero)
+      const b = st.bRect, edge = 64;
+      let sx = 0, sy = 0;
+      if (st.x < b.left + edge) sx = -Math.ceil((b.left + edge - st.x) / 5); else if (st.x > b.right - edge) sx = Math.ceil((st.x - (b.right - edge)) / 5);
+      if (st.y < 90) sy = -10; else if (st.y > window.innerHeight - 100) sy = 10;
+      if (sx) board.scrollLeft += sx;
+      if (sy) window.scrollBy(0, sy);
+      if (sx || sy) { st.medirPend = true; st.dirty = true; }
+      if (st.dirty) {
+        st.dirty = false;
+        st.ghost.style.transform = 'translate3d(' + (st.x - st.dx) + 'px,' + (st.y - st.dy) + 'px,0) rotate(1.5deg)';
+        if (st.medirPend) { st.medirPend = false; medir(); }
+        const col = colEn(st.x);
+        if (col !== st.over) { if (st.over) st.over.classList.remove('sobre'); st.over = col; if (col) col.classList.add('sobre'); }
+      }
+      raf = requestAnimationFrame(frame);
     }
+
+    function soltar(s, to) {
+      const g = s.ghost;
+      // la tarjeta real (puede haberse vuelto a dibujar al guardar la etapa)
+      const real = () => board.querySelector('.cli-kcard[data-id="' + s.id + '"]') || s.card;
+      const limpiar = () => {
+        g.remove();
+        s.card.classList.remove('levantada', 'esperando');
+        real().classList.remove('levantada', 'esperando');
+        document.body.classList.remove('cli-arrastrando');
+      };
+      // Cae en su sitio: la copia vuela hasta donde queda la tarjeta y luego desaparece
+      const destino = () => {
+        if (reduce || !g.isConnected) { limpiar(); return; }
+        const t = real();
+        t.classList.add('esperando'); // el hueco queda vacío mientras la copia aterriza
+        const r = t.getBoundingClientRect();
+        g.classList.remove('arriba');
+        g.classList.add('cayendo');
+        g.style.transform = 'translate3d(' + r.left + 'px,' + r.top + 'px,0)';
+        let hecho = false;
+        const fin = () => { if (hecho) return; hecho = true; limpiar(); };
+        g.addEventListener('transitionend', e => { if (e.propertyName === 'transform') fin(); });
+        setTimeout(fin, 320);
+      };
+      if (to) { s.card.classList.add('levantada'); mover(s.c, to, s.card, cols, totales); }
+      requestAnimationFrame(destino);
+    }
+
     function end(drop) {
       if (!st) return;
       const s = st; st = null;
       clearTimeout(s.timer); cancelAnimationFrame(raf);
       if (!s.on) return;
-      s.ghost.remove();
-      s.card.classList.remove('levantada');
-      document.documentElement.classList.remove('cli-arrastrando');
       if (s.over) s.over.classList.remove('sobre');
       s.card.dataset.dragged = '1'; setTimeout(() => { delete s.card.dataset.dragged; }, 50);
       const to = drop && s.over && s.over.dataset.etapa;
-      const c = S.clientes.find(x => x.id === s.id);
-      if (!to || !c || to === etapaDe(c)) return;
-      mover(c, to, s.card, cols, totales);
+      s.c = S.clientes.find(x => x.id === s.id);
+      soltar(s, to && s.c && to !== etapaDe(s.c) ? to : null);
     }
+
     board.addEventListener('pointerdown', e => {
       const card = e.target.closest('.cli-kcard');
       if (!card || e.button !== 0 || e.target.closest('button, a, input, .cli-knotas')) return;
@@ -457,17 +508,20 @@
     window.addEventListener('pointermove', e => {
       if (!st) return;
       if (!board.isConnected) { st = null; return; }
-      const d = Math.hypot(e.clientX - st.x0, e.clientY - st.y0);
+      st.x = e.clientX; st.y = e.clientY;
       if (!st.on) {
-        st.x = e.clientX; st.y = e.clientY;
+        const d = Math.hypot(e.clientX - st.x0, e.clientY - st.y0);
         if (st.type === 'mouse') { if (d > 6) start(); }
         else if (d > 10) end(false); // se movió antes de tiempo: era un desplazamiento
         return;
       }
-      move(e.clientX, e.clientY);
+      st.dirty = true; // se dibuja en el próximo cuadro, no aquí
     }, sig);
     window.addEventListener('pointerup', () => end(true), sig);
     window.addEventListener('pointercancel', () => end(false), sig);
+    // si el usuario desplaza el tablero o la página a mano, las medidas cambian
+    board.addEventListener('scroll', () => { if (st && st.on) { st.medirPend = true; st.dirty = true; } }, { passive: true, signal: arrastreAC.signal });
+    window.addEventListener('scroll', () => { if (st && st.on) { st.medirPend = true; st.dirty = true; } }, { passive: true, signal: arrastreAC.signal });
     // Con el dedo, una vez levantada la tarjeta, que el navegador no desplace la página
     window.addEventListener('touchmove', e => { if (st && st.on) e.preventDefault(); }, { passive: false, signal: arrastreAC.signal });
     board.addEventListener('contextmenu', e => { if (st) e.preventDefault(); });
@@ -484,8 +538,15 @@
       const r = await upd(c.id, { etapa: to, activo: to === 'activo' });
       Object.assign(c, r && r.id ? r : { etapa: to, activo: to === 'activo' });
       const nueva = kcard(c);
+      // si la copia flotante aún está cayendo, la tarjeta nueva espera oculta y aparece cuando aterriza
+      if (document.body.classList.contains('cli-arrastrando')) {
+        nueva.classList.add('esperando');
+        const ver = () => nueva.classList.remove('esperando');
+        const obs = new MutationObserver(() => { if (!document.body.classList.contains('cli-arrastrando')) { obs.disconnect(); ver(); } });
+        obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        setTimeout(() => { obs.disconnect(); ver(); }, 600);
+      }
       card.replaceWith(nueva);
-      nueva.classList.add('cayo');
       toast(to === 'cierre' ? c.nombre + ' está por cerrar: ya puedes generar su cuenta de cobro' : c.nombre + ' pasó a ' + (ETAPAS[to].col || ETAPAS[to].label).toLowerCase());
     } catch (x) {
       console.error(x);
