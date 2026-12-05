@@ -1204,3 +1204,72 @@ h1, h2, h3, .q, .home2-q, .fin-h2, .gui-hero h1 { font-family: var(--font); }
 .cli-notas li:hover .icon-btn { opacity: 1; }
 @media (max-width: 1100px) { .cli-row { grid-template-columns: 40px minmax(0, 1fr) 110px 130px 18px; } .cli-row-v { display: none; } }
 @media (max-width: 900px) { .cli-grid { grid-template-columns: minmax(0, 1fr); } .cli-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---- Clientes · tablero (kanban por etapa) ----
+   Columnas de ancho fijo que se desplazan a lo ancho; cada una lleva el color de su etapa (--c).
+   Al arrastrar solo se mueve una copia flotante con transform, para que vaya fluido. */
+.cli-vista button { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.cli-vista .fin-ico { width: 15px; height: 15px; }
+.cli-board-help { margin: -2px 0 0; font-size: 13px; }
+.cli-board-w { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.cli-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 1fr); gap: 12px; overflow-x: auto; padding: 2px 2px 14px;
+  scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.cli-colk { scroll-snap-align: start; display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 220px; padding: 12px; border-radius: 20px;
+  /* el tinte sale del color de la etapa sobre el fondo: sirve igual en claro y en oscuro */
+  background: color-mix(in srgb, var(--c) 8%, var(--bg)); border: 1.5px dashed transparent; transition: border-color .15s ease, background-color .15s ease; }
+.cli-colk.sobre { border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, var(--bg)); }
+.cli-colk-h { display: flex; flex-direction: column; gap: 2px; padding: 2px 4px 4px; }
+.cli-colk-t { display: flex; align-items: center; gap: 8px; }
+.cli-colk-t i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
+.cli-colk-t b { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+.cli-colk-n { margin-left: auto; min-width: 24px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--paper); color: var(--ink-2); font-size: 12px; font-weight: 600; display: grid; place-items: center; font-variant-numeric: tabular-nums; }
+.cli-colk-s { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ink-3); }
+.cli-colk-v { color: var(--c); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cli-colk-b { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.cli-colk.vacia .cli-colk-b::after { content: "Arrastra aquí"; display: grid; place-items: center; flex: 1; min-height: 90px; border-radius: 14px;
+  border: 1.5px dashed color-mix(in srgb, var(--c) 30%, transparent); color: color-mix(in srgb, var(--c) 70%, var(--ink-3)); font-size: 12.5px; }
+.cli-kcard { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; background: var(--paper); box-shadow: var(--m-shadow, 0 1px 2px rgba(16,24,40,.06));
+  cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .18s var(--ease, ease), box-shadow .18s ease, opacity .15s ease; }
+.cli-kcard:hover { transform: translateY(-1px); box-shadow: 0 6px 18px -8px rgba(16,24,40,.22); }
+.cli-kcard:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.cli-kcard-t { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cli-kcard-t > span { display: flex; flex-direction: column; min-width: 0; }
+.cli-kcard-t b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cli-kcard-t small { font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cli-kcard-v { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.cli-kcard-v > span:first-child { display: flex; flex-direction: column; }
+.cli-kcard-v small { font-size: 11.5px; color: var(--ink-3); }
+.cli-kcard-v b { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.cli-kcard-v .fin-chip { transform: scale(.92); transform-origin: right bottom; }
+.cli-kcard-debe { font-size: 12px; font-weight: 600; color: var(--p-naranja); background: var(--p-naranja-bg); padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.cli-kcard-cc { justify-content: center; width: 100%; }
+.cli-kcard-cc .fin-ico { width: 15px; height: 15px; }
+.cli-kcard.levantada { opacity: .35; transform: none; box-shadow: none; }
+.cli-kcard.cayo { animation: cliCayo .32s cubic-bezier(.2,.9,.25,1.2) both; }
+@keyframes cliCayo { from { transform: scale(.94); } to { transform: none; } }
+.cli-kghost { position: fixed; z-index: 1000; pointer-events: none; cursor: grabbing; will-change: transform; margin: 0;
+  box-shadow: 0 18px 40px -12px rgba(16,24,40,.35), 0 0 0 1px var(--line); transition: none; }
+html.cli-arrastrando, html.cli-arrastrando * { cursor: grabbing !important; }
+html.cli-arrastrando body { user-select: none; -webkit-user-select: none; }
+@media (prefers-reduced-motion: reduce) { .cli-kcard, .cli-kcard.cayo { transition: none; animation: none; } }
+
+/* Hoja «Cuenta de cobro» desde un cliente: un bloque por servicio */
+.cli-cc-lines { display: flex; flex-direction: column; gap: 10px; }
+.cli-cc-line { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: var(--subtle, var(--bg)); }
+.cli-cc-tipos { flex-wrap: wrap; }
+.cli-cc-row { display: grid; grid-template-columns: minmax(0, 1fr) 170px auto; gap: 8px; align-items: center; }
+.cli-cc-row .money { margin: 0; }
+.cli-cc-total { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 4px 0; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
+.cli-cc-total b { font-size: 22px; font-weight: 600; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cli-cc-switch { display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; border: 0; background: none; padding: 4px 0; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
+.cli-cc-switch i { position: relative; width: 36px; height: 22px; border-radius: 999px; background: var(--line-2); transition: background-color .15s ease; flex: none; }
+.cli-cc-switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .18s var(--ease, ease); }
+.cli-cc-switch[aria-checked="true"] i { background: var(--p-verde); }
+.cli-cc-switch[aria-checked="true"] i::after { transform: translateX(14px); }
+@media (max-width: 700px) {
+  .cli-board { grid-auto-columns: 82%; margin: 0 -16px; padding: 2px 16px 14px; scroll-padding: 0 16px; }
+  .cli-vista { align-self: stretch; }
+  .cli-vista button { flex: 1; justify-content: center; }
+  .cli-cc-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .cli-cc-row .money { grid-column: 1 / -1; grid-row: 2; }
+}

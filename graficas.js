@@ -65,7 +65,7 @@
     const BH = 22; // room below it for the escalated bars
     const SEG_GAP = 2;
     const LIFT = 2; // air between the baseline and the bars either side of it
-    const TIP_W = 168; // 132 en el original: aquí las cifras son pesos
+    const TIP_W = 168; // solo de respaldo: el ancho real se mide con su contenido (las cifras son pesos)
     const GAP = 6;
     const MAX_BW = 44; // con pocos meses las barras no se vuelven bloques: crece el espacio entre ellas
     const fmt = o.fmt || (v => Math.round(v).toLocaleString('es-CO'));
@@ -100,7 +100,7 @@
     const base = el('span', 'stb-base'); base.style.top = CH + 'px';
     const cols = el('div', 'stb-cols');
     const ring = el('span', 'stb-ring', { 'aria-hidden': 'true' });
-    const tip = el('div', 'stb-tip', { 'aria-hidden': 'true' }); tip.style.width = TIP_W + 'px';
+    const tip = el('div', 'stb-tip', { 'aria-hidden': 'true' });
     plot.append(base, cols, ring, tip);
 
     const axis = el('div', 'stb-axis');
@@ -146,35 +146,43 @@
     }
 
     let colEls = [];
+    const release = () => colEls.forEach(c => c.col.removeAttribute('data-wait'));
     function draw(regrow) {
       const bars = data();
       const G = L = geometry(bars);
       root.style.setProperty('--stb-r', G.r + 'px');
       root.style.setProperty('--stb-rr', (G.r + 3) + 'px');
+      root.style.setProperty('--stb-base', (CH + 0.5) + 'px');
       seg.dataset.mode = String(o.modes.findIndex(m => m.id === mode));
       tabs.forEach((b, i) => { const on = o.modes[i].id === mode; b.setAttribute('aria-selected', String(on)); b.toggleAttribute('data-on', on); });
 
-      /* Day / Week cambia el número de columnas: se arman de nuevo y crecen desde la línea base */
+      /* Day / Week cambia el número de columnas: se arman de nuevo y crecen desde la línea base.
+         Rendimiento: el original animaba height y bottom de cada segmento, que recalcula el diseño
+         de la página en cada cuadro. Aquí cada segmento queda en su sitio y lo que crece es la
+         columna entera, con transform: scaleY desde la línea base (lo mueve la tarjeta de video). */
       if (regrow || colEls.length !== G.n) {
         cols.replaceChildren();
         colEls = bars.map((b, i) => {
-          const col = el('div', 'stb-col'); col.style.setProperty('--i', i);
-          const segs = b.vals.map((_, k) => { const s = el('span', 'stb-bar'); s.style.setProperty('--c', `var(--stb-c${k + 1})`); s.style.bottom = (BH + 1 + LIFT) + 'px'; s.style.height = '0px'; col.append(s); return s; });
-          const esc = el('span', 'stb-esc'); esc.style.top = (CH + 1 + LIFT) + 'px'; esc.style.height = '0px'; col.append(esc);
+          const col = el('div', 'stb-col', { 'data-wait': '' }); col.style.setProperty('--i', i);
+          const segs = b.vals.map((_, k) => { const s = el('span', 'stb-bar'); s.style.setProperty('--c', `var(--stb-c${k + 1})`); col.append(s); return s; });
+          const esc = el('span', 'stb-esc'); esc.style.top = (CH + 1 + LIFT) + 'px'; col.append(esc);
           cols.append(col);
           return { col, segs, esc };
         });
-        void cols.offsetHeight; // que el navegador vea la altura 0 antes de crecer
+        if (seen) { void cols.offsetHeight; requestAnimationFrame(release); } // que vea la escala 0 antes de crecer
       }
       bars.forEach((b, i) => {
         const c = colEls[i], Li = G.layout[i];
+        c.col.style.transform = '';
         c.col.style.left = i * (G.bw + G.g) + 'px';
         c.col.style.width = G.bw + 'px';
         Li.segs.forEach((s, k) => {
-          c.segs[k].style.bottom = (BH + 1 + LIFT + (seen ? s.bottom : 0)) + 'px';
-          c.segs[k].style.height = (seen ? s.h : 0) + 'px';
+          c.segs[k].style.bottom = (BH + 1 + LIFT + s.bottom) + 'px';
+          c.segs[k].style.height = s.h + 'px';
+          c.segs[k].hidden = !s.h;
         });
-        c.esc.style.height = (seen ? Li.esc : 0) + 'px';
+        c.esc.style.height = Li.esc + 'px';
+        c.esc.hidden = !Li.esc;
       });
       ring.style.width = (G.bw + 6) + 'px';
       a0.textContent = bars[0].short; a1.textContent = bars[G.n - 1].short;
@@ -215,15 +223,6 @@
       const down = seen ? Li.esc : 0;
       const y = CH - LIFT - up - 3;
       const hh = up + LIFT + 1 + LIFT + down + 6;
-      /* beside the column: right while it fits there, else left */
-      const right = left + G.bw + 8;
-      const tx = right + TIP_W <= G.CW || left - 8 - TIP_W < 0
-        ? Math.max(0, Math.min(G.CW - TIP_W, right))
-        : left - 8 - TIP_W;
-      const go = (s, v) => { if (was === null) s.set(v); else s.to(v); };
-      go(ringX, x); go(ringY, y); go(ringH, hh); go(tipX, tx);
-      was = at;
-
       const cur = bars[at];
       const rows = cur.vals.map((v, k) => ({ v, k })).filter(r => r.v > 0).sort((a, b) => b.v - a.v);
       const headEl = el('div', 'stb-tip-head');
@@ -240,6 +239,17 @@
       tip.replaceChildren(headEl,
         ...(rows.length ? rows.map(({ v, k }) => line(o.cats[k].name, fmt(v), `var(--stb-c${k + 1})`)) : [line('Sin ingresos', '—')]),
         line(o.escName || 'Salidas', fmt(cur.esc), null, true));
+
+      /* beside the column: right while it fits there, else left
+         (el ancho se mide con el contenido ya puesto: con un ancho fijo las cifras largas se salían) */
+      const TW = tip.offsetWidth || TIP_W;
+      const right = left + G.bw + 8;
+      const tx = right + TW <= G.CW || left - 8 - TW < 0
+        ? Math.max(0, Math.min(G.CW - TW, right))
+        : left - 8 - TW;
+      const go = (s, v) => { if (was === null) s.set(v); else s.to(v); };
+      go(ringX, x); go(ringY, y); go(ringH, hh); go(tipX, tx);
+      was = at;
     }
 
     const pick = e => {
@@ -268,7 +278,7 @@
     }
 
     /* grow in once, the first time the card is on screen */
-    function grow() { if (seen) return; seen = true; draw(false); }
+    function grow() { if (seen) return; seen = true; release(); place(); }
     if (typeof IntersectionObserver === 'undefined') seen = true;
     else {
       const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); requestAnimationFrame(grow); } }, { threshold: 0.3 });

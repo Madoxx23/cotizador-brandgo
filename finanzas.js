@@ -463,7 +463,8 @@
     return svg;
   }
   // Barra que crece hasta su ancho
-  const growBar = (pct, cls) => h('i', { class: cls || null, 'data-to': Math.max(0, Math.min(100, pct)) + '%', style: { width: S.anim ? '0%' : Math.max(0, Math.min(100, pct)) + '%' } });
+  // La barra ya tiene su ancho final y crece con transform: scaleX (animar width recalculaba la página en cada cuadro)
+  const growBar = (pct, cls) => h('i', { class: cls || null, 'data-to': 'none', 'data-prop': 'transform', style: { width: Math.max(0, Math.min(100, pct)) + '%', transform: S.anim ? 'scaleX(0)' : 'none' } });
 
   /* ---------------- Tooltip de gráficas ---------------- */
   const tip = $('#tip');

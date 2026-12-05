@@ -72,6 +72,19 @@
     if (desde && desde.v === 1 && desde.nombre) {
       S = freshState(false);
       S.cliente = { nombre: String(desde.nombre), tipoId: desde.tipoId || 'NIT', id: desde.id || '', direccion: desde.direccion || '', contacto: desde.contacto || '' };
+      // Desde el tablero de Clientes pueden llegar los servicios ya elegidos (cliente a punto de cerrar)
+      if (Array.isArray(desde.items) && desde.items.length) {
+        S.items = desde.items.slice(0, 20).map(x => {
+          const it = newItem(x.tipo in TIPOS ? x.tipo : 'otro');
+          Object.assign(it, { titulo: String(x.titulo || '').slice(0, 200), precio: Math.max(0, Number(x.precio) || 0), descripcion: String(x.descripcion || '').slice(0, 1000) });
+          if (it.tipo === 'marketing') {
+            const plan = store.get(KEY_PLANES, []).find(p => p.titulo.trim().toLowerCase() === it.titulo.trim().toLowerCase());
+            if (plan) it.incluye = plan.incluye.slice();
+          }
+          if (it.tipo === 'campana' && it.titulo) it.entregables = [];
+          return it;
+        });
+      }
     }
   } catch (e) { /* sin datos */ }
 

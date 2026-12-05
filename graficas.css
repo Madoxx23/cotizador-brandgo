@@ -151,7 +151,8 @@
 }
 
 /* the plot: absolutely placed columns, each segment its own rounded box */
-.stb-plot { position: relative; width: 100%; touch-action: pan-y; cursor: crosshair; }
+/* contain: layout — lo que se mueve dentro (anillo, tooltip) no obliga a recalcular el resto de la página */
+.stb-plot { position: relative; width: 100%; touch-action: pan-y; cursor: crosshair; contain: layout; }
 
 .stb-cols { position: absolute; inset: 0; }
 
@@ -162,7 +163,20 @@
   height: 1px;
   background: var(--stb-w12);}
 
-.stb-col { position: absolute; top: 0; bottom: 0; }
+/* Rendimiento (adaptación): crece la columna entera con scaleY desde la línea base, en lugar de
+   animar height y bottom de cada segmento. Solo transform: lo compone la tarjeta de video. */
+.stb-col {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transform-origin: 50% var(--stb-base, 104px);
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 14ms);}
+
+.stb-col[data-wait] { transform: scaleY(0); transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stb-col { transition: none; }
+}
 
 .stb-bar,
 .stb-esc {
@@ -170,10 +184,7 @@
   left: 0;
   right: 0;
   border-radius: var(--stb-r);
-  transition:
-    height 600ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 14ms),
-    bottom 600ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 14ms),
-    background-color 160ms ease;}
+  transition: background-color 160ms ease;}
 
 .stb-bar { background-color: var(--c); }
 
@@ -199,6 +210,7 @@
   border-radius: var(--stb-rr);
   pointer-events: none;
   opacity: 0;
+  will-change: transform;
   transition: opacity 160ms ease;}
 
 .stb[data-scrub] .stb-ring { opacity: 1; }
@@ -218,6 +230,12 @@
   background: var(--fill-slab, #ffffff);
   /* filled like the card, parted from the bars by a soft grey hairline */
   border: 1px solid color-mix(in srgb, var(--fill-on, #17181a) 10%, var(--fill-slab, #ffffff));
+  /* adaptación: el ancho sale del contenido (las cifras en pesos no caben en 132px) y una sombra
+     suave lo separa de las barras que tapa */
+  width: max-content;
+  max-width: 100%;
+  box-shadow: 0 8px 24px -8px color-mix(in srgb, var(--fill-on) 22%, transparent);
+  will-change: transform;
   font-size: 12px;
   line-height: 16px;
   pointer-events: none;
@@ -234,6 +252,8 @@
 .stb-tip b { font-weight: 500; font-variant-numeric: tabular-nums; color: var(--fill-on, #17181a); }
 
 .stb-tip-row span { flex: 1; color: var(--stb-soft); }
+
+.stb-tip-head b, .stb-tip-row b { margin-left: 14px; }
 
 .stb-tip-row b { font-weight: 400; }
 

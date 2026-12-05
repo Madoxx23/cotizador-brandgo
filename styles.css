@@ -651,11 +651,14 @@ a.brand { text-decoration: none; color: inherit; }
 .fin-hero .fin-delta { display: block; margin-top: 4px; }
 
 /* Barras que crecen */
-.fin-bar-track i, .fin-prog i { transition: width 1s cubic-bezier(.2,.8,.2,1) .1s; }
+.fin-bar-track i, .fin-prog i { transform-origin: left center; transition: transform 1s cubic-bezier(.2,.8,.2,1) .1s; }
+/* Las cifras que cuentan hacia arriba cambian de ancho en cada cuadro: que eso no recalcule el resto de la página */
+.fin-tile, .fin-hero { contain: layout; }
 
 /* Entrada escalonada estilo Apple */
-@keyframes finRise { from { opacity: 0; transform: translateY(16px) scale(.98); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
-.fin-body.animate .fin-rise { animation: finRise .7s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 50ms); }
+/* Sin filter: blur — desenfocar una docena de tarjetas a la vez bajaba la animación a ~15 fps. Solo opacidad y transform. */
+@keyframes finRise { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+.fin-body.animate .fin-rise { animation: finRise .55s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 40ms); }
 @keyframes finFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes finSheet { from { opacity: 0; transform: translateY(24px) scale(.97); } to { opacity: 1; transform: none; } }
 .fin-overlay { animation: finFade .25s ease both; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }

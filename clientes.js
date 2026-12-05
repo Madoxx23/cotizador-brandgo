@@ -1,7 +1,9 @@
 /* Clientes — Brandgo
    Módulo que se dibuja dentro de la pestaña «Clientes» de Finanzas (finanzas.js lo llama con
-   BGClientes.view(body, ctx)). Lista con búsqueda y etapas, y la ficha de cada cliente con contacto,
-   seguimiento, cobros y guiones. Usa la tabla `clientes` y la sesión de Finanzas.
+   BGClientes.view(body, ctx)). Dos vistas: tablero (kanban por etapa, se arrastra la tarjeta para
+   cambiarla de etapa) y lista con búsqueda; y la ficha de cada cliente con contacto, seguimiento,
+   cobros y guiones. Desde un cliente se arma la cuenta de cobro eligiendo los servicios.
+   Usa la tabla `clientes` y la sesión de Finanzas.
    Contacto, etapa y seguimiento requieren correr supabase/clientes.sql una vez. */
 (function () {
   'use strict';
@@ -13,12 +15,25 @@
     campana:  { label: 'Campaña', abbr: 'CP', color: 'rosa' },
     servicio: { label: 'Servicio', abbr: 'SV', color: 'naranja' }
   };
+  // En orden del embudo. col/hint: el título y la ayuda de su columna en el tablero.
   const ETAPAS = {
-    prospecto: { label: 'Prospecto', color: 'violeta' },
-    activo:    { label: 'Activo', color: 'verde' },
-    pausado:   { label: 'Pausado', color: 'amarillo' },
-    perdido:   { label: 'Perdido', color: 'rosa' }
+    prospecto: { label: 'Prospecto', color: 'violeta', hint: 'Primer contacto' },
+    propuesta: { label: 'Propuesta', color: 'azul', hint: 'Cotización enviada' },
+    cierre:    { label: 'Por cerrar', color: 'naranja', hint: 'A punto de cerrar' },
+    activo:    { label: 'Activo', col: 'Cerrado', color: 'verde', hint: 'Ya es cliente' },
+    pausado:   { label: 'Pausado', color: 'amarillo', hint: 'Sin trabajo por ahora' },
+    perdido:   { label: 'Perdido', color: 'rosa', hint: 'No se cerró' }
   };
+  const EMBUDO = ['prospecto', 'propuesta', 'cierre'];
+  // Tipos de servicio de la cuenta de cobro (los mismos de cobro.js) y el que toca según el tipo de cliente
+  const SERV = {
+    marketing:  { label: 'Marketing mensual', color: 'azul' },
+    campana:    { label: 'Campaña', color: 'rosa' },
+    diseno:     { label: 'Diseño', color: 'verde' },
+    produccion: { label: 'Producción', color: 'naranja' },
+    otro:       { label: 'Otro', color: 'violeta' }
+  };
+  const SERV_DE = { mensual: 'marketing', campana: 'campana', servicio: 'otro' };
   const EXTRA = ['contacto', 'telefono', 'correo', 'ciudad', 'instagram', 'etapa', 'seguimiento'];
   const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
@@ -40,7 +55,9 @@
   /* ---------------- Contexto que entrega Finanzas ---------------- */
   // ctx: { clientes, pagos, store, user, isDemo, refresh(), rerender(), openPago(pre), openSheet(), closeSheet() }
   let X = null;
-  const S = { get clientes() { return X.clientes; }, get pagos() { return X.pagos; }, get user() { return X.user; }, cuentas: [], guiones: [], faltaSQL: false, filtro: 'todos', buscar: '' };
+  const S = { get clientes() { return X.clientes; }, get pagos() { return X.pagos; }, get user() { return X.user; }, cuentas: [], guiones: [], faltaSQL: false, filtro: 'todos', buscar: '', vista: leerVista() };
+  function leerVista() { try { return localStorage.getItem('brandgo-clientes-vista') === 'lista' ? 'lista' : 'tablero'; } catch (e) { return 'tablero'; } }
+  function ponerVista(v) { S.vista = v; try { localStorage.setItem('brandgo-clientes-vista', v); } catch (e) { /* sin almacenamiento */ } }
   const isDemo = () => X.isDemo;
   let guionesP = null;
   function cargarGuiones() {
@@ -81,6 +98,8 @@
     cobro: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.4"/><path d="M6.5 9.5v5M17.5 9.5v5"/>',
     pago: '<circle cx="12" cy="12" r="8.6"/><path d="M12 7.3v8.6M8.4 12.6 12 16.2l3.6-3.6"/>',
     video: '<rect x="3" y="6.5" width="12.5" height="11" rx="2.2"/><path d="M15.5 10.5l5-3v9l-5-3"/>',
+    tablero: '<rect x="3.5" y="4.5" width="5" height="15" rx="1.6"/><rect x="9.5" y="4.5" width="5" height="10" rx="1.6"/><rect x="15.5" y="4.5" width="5" height="12.5" rx="1.6"/>',
+    lista: '<path d="M8.5 6.5h11M8.5 12h11M8.5 17.5h11"/><circle cx="4.8" cy="6.5" r=".9" fill="currentColor"/><circle cx="4.8" cy="12" r=".9" fill="currentColor"/><circle cx="4.8" cy="17.5" r=".9" fill="currentColor"/>',
     lapiz: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
     buscar: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/>',
     flecha: '<path d="M9 6l6 6-6 6"/>',
@@ -142,22 +161,26 @@
       h('button', { type: 'button', class: 'btn primary', onclick: () => openEditor() }, icon('mas'), 'Nuevo cliente')));
     const aviso = avisoSQL(); if (aviso) app.append(aviso);
 
+    const enJuego = S.clientes.filter(c => EMBUDO.includes(etapaDe(c))).reduce((s, c) => s + (Number(c.valor) || 0), 0);
     app.append(h('div', { class: 'cli-stats' },
       stat('Activos', cuenta('activo'), 'verde'),
-      stat('Prospectos', cuenta('prospecto'), 'violeta'),
-      stat('Por cobrar en ' + MESES[Number(mes.slice(5, 7)) - 1].toLowerCase(), money(porCobrarMes), 'naranja'),
-      stat('Clientes', S.clientes.length, 'azul')));
+      stat('En proceso', EMBUDO.reduce((s, k) => s + cuenta(k), 0), 'violeta'),
+      stat('Valor en proceso', money(enJuego), 'azul'),
+      stat('Por cobrar en ' + MESES[Number(mes.slice(5, 7)) - 1].toLowerCase(), money(porCobrarMes), 'naranja')));
 
     const search = h('input', { class: 'fin-search cli-search', type: 'search', placeholder: 'Buscar por nombre, contacto o ciudad', 'aria-label': 'Buscar cliente', oninput: e => { S.buscar = e.target.value; drawList(); } });
     search.value = S.buscar;
     const filtros = h('div', { class: 'seg cli-seg', role: 'group', 'aria-label': 'Filtrar por etapa' }, [['todos', 'Todos'], ...Object.entries(ETAPAS).map(([k, v]) => [k, v.label])].map(([k, l]) =>
       h('button', { type: 'button', 'aria-pressed': S.filtro === k ? 'true' : 'false', onclick: () => { S.filtro = k; X.rerender(); } }, l)));
-    app.append(h('div', { class: 'cli-tools' }, h('div', { class: 'cli-search-w' }, icon('buscar', 'fin-ico cli-search-ico'), search), filtros));
+    const vistas = h('div', { class: 'seg cli-vista', role: 'group', 'aria-label': 'Vista' }, [['tablero', 'Tablero'], ['lista', 'Lista']].map(([k, l]) =>
+      h('button', { type: 'button', 'aria-pressed': S.vista === k ? 'true' : 'false', onclick: () => { if (S.vista !== k) { ponerVista(k); X.rerender(); } } }, icon(k === 'tablero' ? 'tablero' : 'lista'), l)));
+    app.append(h('div', { class: 'cli-tools' }, vistas, h('div', { class: 'cli-search-w' }, icon('buscar', 'fin-ico cli-search-ico'), search), S.vista === 'lista' ? filtros : null));
 
-    const list = h('div', { class: 'cli-list' });
+    const list = h('div', { class: S.vista === 'tablero' ? 'cli-board-w' : 'cli-list' });
     app.append(list);
     function drawList() {
       list.innerHTML = '';
+      if (S.vista === 'tablero') { tablero(list); return; }
       const q = norm(S.buscar);
       const rows = S.clientes.filter(c => (S.filtro === 'todos' || etapaDe(c) === S.filtro) &&
         (!q || [c.nombre, c.contacto, c.ciudad, c.correo].some(v => norm(v).includes(q))));
@@ -208,7 +231,7 @@
       tel ? act('tel', 'Llamar', { href: 'tel:' + tel }) : null,
       c.correo ? act('mail', 'Correo', { href: 'mailto:' + c.correo }) : null,
       act('doc', 'Cotizar', { onclick: () => handoff('brandgo-cliente-cotizar', { v: 1, nombre: c.nombre }, 'cotizador.html') }),
-      act('cobro', 'Cobrar', { onclick: () => handoff('brandgo-cliente-cobro', { v: 1, nombre: c.nombre, tipoId: c.tipo_id || 'NIT', id: c.num_id || '', direccion: c.direccion || '', contacto: c.contacto || '' }, 'cuenta-de-cobro.html') }),
+      act('cobro', 'Cobrar', { onclick: () => openCobro(c) }),
       act('pago', 'Registrar pago', { onclick: () => X.openPago({ cliente_id: c.id }) }),
       act('video', 'Guiones', { href: g.cuenta ? 'guiones.html?cuenta=' + g.cuenta.id + (isDemo() ? '&demo' : '') : 'guiones.html' + (isDemo() ? '?demo' : '') })));
 
@@ -279,6 +302,205 @@
         : h('p', { class: 'help cli-none' }, 'Anota aquí cada llamada, reunión o acuerdo con el cliente.'));
   }
 
+  /* =====================================================================
+     TABLERO (kanban por etapa)
+     Se arrastra la tarjeta a otra columna para cambiar la etapa. Con el mouse arranca al moverla;
+     con el dedo, al dejarla presionada un momento (así deslizar sigue moviendo el tablero).
+     ===================================================================== */
+  function tablero(wrap) {
+    const q = norm(S.buscar);
+    const visibles = S.clientes.filter(c => !q || [c.nombre, c.contacto, c.ciudad, c.correo].some(v => norm(v).includes(q)));
+    const board = h('div', { class: 'cli-board', role: 'list', 'aria-label': 'Clientes por etapa' });
+    const cols = {};
+    Object.entries(ETAPAS).forEach(([k, e]) => {
+      const count = h('span', { class: 'cli-colk-n' });
+      const total = h('small', { class: 'cli-colk-v' });
+      const body = h('div', { class: 'cli-colk-b' });
+      const col = h('section', { class: 'cli-colk', 'data-etapa': k, style: pv(e.color), role: 'listitem', 'aria-label': e.col || e.label },
+        h('header', { class: 'cli-colk-h' },
+          h('div', { class: 'cli-colk-t' }, h('i'), h('b', null, e.col || e.label), count),
+          h('div', { class: 'cli-colk-s' }, h('small', null, e.hint), total)),
+        body);
+      cols[k] = { col, body, count, total };
+      board.append(col);
+    });
+    visibles.slice().sort((a, b) => (Number(b.valor) || 0) - (Number(a.valor) || 0) || a.nombre.localeCompare(b.nombre))
+      .forEach(c => cols[etapaDe(c)].body.append(kcard(c)));
+    const totales = () => Object.entries(cols).forEach(([k, x]) => {
+      const cs = [...x.body.children].map(el => S.clientes.find(c => c.id === el.dataset.id)).filter(Boolean);
+      x.count.textContent = cs.length;
+      const v = cs.reduce((s, c) => s + (Number(c.valor) || 0), 0);
+      x.total.textContent = v ? (EMBUDO.includes(k) ? '≈ ' : '') + money(v) : '';
+      x.col.classList.toggle('vacia', !cs.length);
+    });
+    totales();
+    if (!S.clientes.length) wrap.append(h('div', { class: 'block cli-empty' }, h('h3', null, 'Aún no hay clientes'), h('p', { class: 'help' }, 'Crea el primero con «Nuevo cliente» y aparecerá en su columna.')));
+    wrap.append(board);
+    if (!S.clientes.length) return;
+    wrap.prepend(h('p', { class: 'help cli-board-help' }, 'Arrastra cada cliente a su etapa. En el celular, déjalo presionado y luego muévelo.'));
+    arrastre(board, cols, totales);
+  }
+
+  function kcard(c) {
+    const e = etapaDe(c), k = cuentaDe(c);
+    const sub = [c.contacto, c.ciudad].filter(Boolean).join(' · ') || (CAT[c.categoria] || CAT.servicio).label;
+    const card = h('div', { class: 'cli-kcard', tabindex: 0, role: 'button', 'data-id': c.id, 'aria-label': c.nombre + ' · ' + ETAPAS[e].label,
+      onclick: ev => { if (ev.target.closest('button') || card.dataset.dragged) return; go(c.id); },
+      onkeydown: ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === card) { ev.preventDefault(); go(c.id); } } },
+      h('div', { class: 'cli-kcard-t' }, ini(c, 34), h('span', null, h('b', null, c.nombre), h('small', null, sub))),
+      h('div', { class: 'cli-kcard-v' },
+        h('span', null, h('small', null, EMBUDO.includes(e) ? 'Valor aprox.' : 'Valor'), h('b', null, money(c.valor))),
+        k.porCobrar ? h('span', { class: 'cli-kcard-debe' }, 'Debe ' + money(k.porCobrar)) : catChip(c.categoria)),
+      e === 'cierre' ? h('button', { type: 'button', class: 'btn small primary cli-kcard-cc', onclick: () => openCobro(c) }, icon('cobro'), 'Generar cuenta de cobro') : null);
+    return card;
+  }
+
+  let arrastreAC = null; // los oyentes de la ventana del tablero anterior se quitan al dibujar otro
+  function arrastre(board, cols, totales) {
+    if (arrastreAC) arrastreAC.abort();
+    arrastreAC = new AbortController();
+    const sig = { signal: arrastreAC.signal };
+    let st = null, raf = 0;
+    const colAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest('.cli-colk'); };
+    function start() {
+      clearTimeout(st.timer);
+      const r = st.card.getBoundingClientRect();
+      st.on = true; st.dx = st.x0 - r.left; st.dy = st.y0 - r.top;
+      st.ghost = st.card.cloneNode(true);
+      st.ghost.classList.add('cli-kghost');
+      Object.assign(st.ghost.style, { width: r.width + 'px', left: '0px', top: '0px' });
+      document.body.append(st.ghost);
+      st.card.classList.add('levantada');
+      document.documentElement.classList.add('cli-arrastrando');
+      if (navigator.vibrate && st.type !== 'mouse') navigator.vibrate(12);
+      move(st.x, st.y);
+      raf = requestAnimationFrame(auto);
+    }
+    function move(x, y) {
+      st.x = x; st.y = y;
+      // solo transform: la tarjeta flotante no recalcula la página
+      st.ghost.style.transform = `translate3d(${x - st.dx}px, ${y - st.dy}px, 0) rotate(2deg)`;
+      const col = colAt(x, y);
+      if (col !== st.over) { if (st.over) st.over.classList.remove('sobre'); st.over = col; if (col) col.classList.add('sobre'); }
+    }
+    // Cerca de los bordes, el tablero (y en el celular la página) se desplaza solo
+    function auto() {
+      if (!st || !st.on) return;
+      const b = board.getBoundingClientRect(), edge = 56;
+      if (st.x < b.left + edge) board.scrollLeft -= 12; else if (st.x > b.right - edge) board.scrollLeft += 12;
+      if (st.y < 80) window.scrollBy(0, -10); else if (st.y > window.innerHeight - 90) window.scrollBy(0, 10);
+      const col = colAt(st.x, st.y);
+      if (col !== st.over) move(st.x, st.y);
+      raf = requestAnimationFrame(auto);
+    }
+    function end(drop) {
+      if (!st) return;
+      const s = st; st = null;
+      clearTimeout(s.timer); cancelAnimationFrame(raf);
+      if (!s.on) return;
+      s.ghost.remove();
+      s.card.classList.remove('levantada');
+      document.documentElement.classList.remove('cli-arrastrando');
+      if (s.over) s.over.classList.remove('sobre');
+      s.card.dataset.dragged = '1'; setTimeout(() => { delete s.card.dataset.dragged; }, 50);
+      const to = drop && s.over && s.over.dataset.etapa;
+      const c = S.clientes.find(x => x.id === s.id);
+      if (!to || !c || to === etapaDe(c)) return;
+      mover(c, to, s.card, cols, totales);
+    }
+    board.addEventListener('pointerdown', e => {
+      const card = e.target.closest('.cli-kcard');
+      if (!card || e.button !== 0 || e.target.closest('button, a')) return;
+      st = { card, id: card.dataset.id, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, type: e.pointerType, on: false, over: null };
+      if (e.pointerType !== 'mouse') st.timer = setTimeout(() => { if (st && !st.on) start(); }, 260);
+    });
+    window.addEventListener('pointermove', e => {
+      if (!st) return;
+      if (!board.isConnected) { st = null; return; }
+      const d = Math.hypot(e.clientX - st.x0, e.clientY - st.y0);
+      if (!st.on) {
+        st.x = e.clientX; st.y = e.clientY;
+        if (st.type === 'mouse') { if (d > 6) start(); }
+        else if (d > 10) end(false); // se movió antes de tiempo: era un desplazamiento
+        return;
+      }
+      move(e.clientX, e.clientY);
+    }, sig);
+    window.addEventListener('pointerup', () => end(true), sig);
+    window.addEventListener('pointercancel', () => end(false), sig);
+    // Con el dedo, una vez levantada la tarjeta, que el navegador no desplace la página
+    window.addEventListener('touchmove', e => { if (st && st.on) e.preventDefault(); }, { passive: false, signal: arrastreAC.signal });
+    board.addEventListener('contextmenu', e => { if (st) e.preventDefault(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') end(false); }, sig);
+  }
+
+  async function mover(c, to, card, cols, totales) {
+    if (S.faltaSQL) { toast('Corre supabase/clientes.sql para poder cambiar la etapa'); return; }
+    const from = etapaDe(c);
+    // Se mueve de una vez; si no se puede guardar, vuelve a su columna
+    cols[to].body.prepend(card);
+    totales();
+    try {
+      const r = await upd(c.id, { etapa: to, activo: to === 'activo' });
+      Object.assign(c, r && r.id ? r : { etapa: to, activo: to === 'activo' });
+      const nueva = kcard(c);
+      card.replaceWith(nueva);
+      nueva.classList.add('cayo');
+      toast(to === 'cierre' ? c.nombre + ' está por cerrar: ya puedes generar su cuenta de cobro' : c.nombre + ' pasó a ' + (ETAPAS[to].col || ETAPAS[to].label).toLowerCase());
+    } catch (x) {
+      console.error(x);
+      cols[from].body.prepend(card); totales();
+      toast(/check|etapa/i.test(x.message || '') ? 'Corre otra vez supabase/clientes.sql: faltan las etapas nuevas' : 'No se pudo cambiar la etapa');
+    }
+  }
+
+  /* =====================================================================
+     HOJA: cuenta de cobro con los servicios elegidos
+     ===================================================================== */
+  function openCobro(c) {
+    const lineas = [{ tipo: SERV_DE[c.categoria] || 'otro', titulo: c.plan || '', precio: Number(c.valor) || 0 }];
+    let cerrar = EMBUDO.includes(etapaDe(c));
+    const box = h('div', { class: 'cli-cc-lines' });
+    const totalEl = h('b');
+    const pintarTotal = () => { totalEl.textContent = money(lineas.reduce((s, l) => s + (Number(l.precio) || 0), 0)); };
+    function draw() {
+      box.innerHTML = '';
+      lineas.forEach((l, i) => {
+        const tit = h('input', { class: 'field', placeholder: l.tipo === 'marketing' ? 'Ej. Plan Crecimiento' : 'Ej. Sesión de fotos de producto', 'aria-label': 'Servicio', oninput: e => { l.titulo = e.target.value; } });
+        tit.value = l.titulo;
+        const pre = h('input', { class: 'field', inputmode: 'numeric', placeholder: '0', 'aria-label': 'Precio', oninput: e => { l.precio = num(e.target.value); e.target.value = l.precio ? fmtMoney(l.precio) : ''; pintarTotal(); } });
+        pre.value = l.precio ? fmtMoney(l.precio) : '';
+        box.append(h('div', { class: 'cli-cc-line' },
+          h('div', { class: 'fin-cats cli-cc-tipos', role: 'radiogroup', 'aria-label': 'Tipo de servicio' }, Object.entries(SERV).map(([k, v]) =>
+            h('button', { type: 'button', role: 'radio', 'aria-checked': l.tipo === k ? 'true' : 'false', class: 'fin-cat', style: pv(v.color), onclick: () => { l.tipo = k; draw(); } }, v.label))),
+          h('div', { class: 'cli-cc-row' }, tit, h('div', { class: 'money small' }, h('span', null, '$'), pre),
+            lineas.length > 1 ? h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Quitar servicio', title: 'Quitar servicio', onclick: () => { lineas.splice(i, 1); draw(); } }, '✕') : null)));
+      });
+      pintarTotal();
+    }
+    draw();
+    const chk = h('button', { type: 'button', role: 'switch', class: 'cli-cc-switch', 'aria-checked': String(cerrar), onclick: () => { cerrar = !cerrar; chk.setAttribute('aria-checked', String(cerrar)); } }, h('i'), 'Pasar a «Cerrado» al crearla');
+    const err = h('div', { class: 'fin-err', role: 'alert' });
+    const content = h('div', { class: 'stack' },
+      h('p', { class: 'help', style: { margin: 0 } }, 'Elige los servicios que se cobran. Abre «Cuentas de cobro» con el cliente y estos servicios ya puestos; ahí completas el detalle y descargas el PDF.'),
+      box,
+      h('button', { type: 'button', class: 'add-line', onclick: () => { lineas.push({ tipo: 'otro', titulo: '', precio: 0 }); draw(); } }, '+ Agregar servicio'),
+      h('div', { class: 'cli-cc-total' }, h('span', null, 'Total'), totalEl),
+      EMBUDO.includes(etapaDe(c)) && !S.faltaSQL ? chk : null,
+      err);
+    const go2 = h('button', { type: 'button', class: 'btn primary huge', onclick: async () => {
+      const items = lineas.filter(l => l.titulo.trim() || l.precio);
+      if (!items.length) { err.textContent = 'Agrega al menos un servicio con nombre o precio.'; return; }
+      go2.disabled = true;
+      if (cerrar && EMBUDO.includes(etapaDe(c)) && !S.faltaSQL) {
+        try { await upd(c.id, { etapa: 'activo', activo: true }); } catch (x) { console.error(x); toast('No se pudo pasar a «Cerrado»; sigue la cuenta de cobro'); }
+      }
+      handoff('brandgo-cliente-cobro', { v: 1, nombre: c.nombre, tipoId: c.tipo_id || 'NIT', id: c.num_id || '', direccion: c.direccion || '', contacto: c.contacto || '',
+        items: items.map(l => ({ tipo: l.tipo, titulo: l.titulo.trim() || SERV[l.tipo].label, precio: l.precio })) }, 'cuenta-de-cobro.html');
+    } }, 'Crear cuenta de cobro');
+    openSheet('Cuenta de cobro · ' + c.nombre, 'Con los servicios que se van a cobrar.', content, [h('button', { type: 'button', class: 'btn', onclick: closeSheet }, 'Cancelar'), go2]);
+  }
+
   function handoff(key, payload, url) {
     try { sessionStorage.setItem(key, JSON.stringify(payload)); } catch (e) { /* sigue sin datos */ }
     location.href = url;
@@ -298,16 +520,19 @@
     const inp = (key, id, attrs) => { const el = h('input', Object.assign({ class: 'field', id, oninput: e => { f[key] = e.target.value; } }, attrs || {})); el.value = f[key] == null ? '' : f[key]; return el; };
     const lbl = (text, id, el, opt) => h('div', null, h('label', { class: 'label', for: id }, text, opt ? h('span', { class: 'fin-muted' }, ' · opcional') : null), el);
     const picker = (map, key) => h('div', { class: 'fin-cats', role: 'radiogroup' }, Object.entries(map).map(([k, v]) =>
-      h('button', { type: 'button', role: 'radio', 'aria-checked': f[key] === k ? 'true' : 'false', class: 'fin-cat', style: pv(v.color), onclick: ev => { f[key] = k; ev.currentTarget.parentNode.querySelectorAll('.fin-cat').forEach(b => b.setAttribute('aria-checked', b === ev.currentTarget ? 'true' : 'false')); } }, v.abbr ? h('b', null, v.abbr) : null, v.label)));
+      h('button', { type: 'button', role: 'radio', 'aria-checked': f[key] === k ? 'true' : 'false', class: 'fin-cat', style: pv(v.color), onclick: ev => { f[key] = k; if (key === 'etapa') valorLbl.textContent = valorTxt(); ev.currentTarget.parentNode.querySelectorAll('.fin-cat').forEach(b => b.setAttribute('aria-checked', b === ev.currentTarget ? 'true' : 'false')); } }, v.abbr ? h('b', null, v.abbr) : null, v.label)));
     const valor = inp('valor', 'ce-valor', { inputmode: 'numeric', placeholder: '0', oninput: e => { f.valor = num(e.target.value); e.target.value = f.valor ? fmtMoney(f.valor) : ''; } });
     valor.value = f.valor ? fmtMoney(f.valor) : '';
     const sinSQL = S.faltaSQL;
+    // Mientras está en el embudo, el valor es un cálculo: lo que representaría si se cierra
+    const valorTxt = () => EMBUDO.includes(f.etapa) ? 'Valor aproximado si se cierra' : 'Valor que representa';
+    const valorLbl = h('label', { class: 'label', for: 'ce-valor' }, valorTxt());
 
     const content = h('div', { class: 'stack' },
       lbl('Nombre del cliente o marca', 'ce-nombre', inp('nombre', 'ce-nombre', { placeholder: 'Ej. Florentino', class: 'field big' })),
       sinSQL ? null : h('div', null, h('span', { class: 'label' }, 'Etapa'), picker(ETAPAS, 'etapa')),
       h('div', null, h('span', { class: 'label' }, 'Tipo de cliente'), picker(CAT, 'categoria')),
-      h('div', { class: 'grid2' }, lbl('Valor que representa', 'ce-valor', h('div', { class: 'money small' }, h('span', null, '$'), valor, h('span', { style: { fontSize: '15px', fontWeight: 700 } }, 'COP'))),
+      h('div', { class: 'grid2' }, h('div', null, valorLbl, h('div', { class: 'money small' }, h('span', null, '$'), valor, h('span', { style: { fontSize: '15px', fontWeight: 700 } }, 'COP'))),
         lbl('Día de pago', 'ce-dia', inp('dia_pago', 'ce-dia', { type: 'number', min: 1, max: 31, placeholder: 'Ej. 15' }), true)),
       sinSQL ? null : h('div', { class: 'fin-subhead' }, 'Contacto'),
       sinSQL ? null : h('div', { class: 'grid2' }, lbl('Persona de contacto', 'ce-contacto', inp('contacto', 'ce-contacto', { placeholder: 'Ej. Valentina Gómez', autocomplete: 'off' }), true),

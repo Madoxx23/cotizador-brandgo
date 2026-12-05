@@ -138,6 +138,9 @@ Tienen un ícono 3D en un cuadro gris de 42 px, un rótulo en mayúsculas, un t�
 - Los ítems miden 36 px y van en gris. **El activo** es una tarjeta blanca con sombra, con ícono violeta y una barrita violeta de 3 px en el borde izquierdo.
 - Abajo van el interruptor de tema y la **tarjeta de cuenta**, blanca, con las iniciales en un círculo violeta suave y el correo.
 - **Clientes** es una pestaña de Finanzas (`clientes.js`, que Finanzas dibuja con `BGClientes.view`). `clientes.html` y `/crm` solo redirigen a `finanzas.html?tab=clientes`.
+  - Tiene dos vistas, **tablero** (kanban) y lista. En el tablero, la tarjeta se arrastra de columna para cambiar de etapa: con el mouse al moverla y con el dedo al dejarla presionada.
+  - Las etapas son prospecto → propuesta → por cerrar → cerrado (activo), más pausado y perdido.
+  - Mientras está en el embudo, «valor» es el valor aproximado. «Generar cuenta de cobro» lleva a Cuentas de cobro con los servicios elegidos.
 
 ### Controles propios
 No se usan los `<select>`, casillas, calendarios ni `confirm()` del navegador. En la web están en `controles.js` y en el CRM en `crm/src/components/controls.tsx`.
@@ -163,6 +166,7 @@ Los colores salen de las categorías de Finanzas (`--p-*`) y las salidas usan `-
 - Las transiciones duran 150–200 ms con `cubic-bezier(.2,.8,.2,1)`.
 - En el hover sube un poco la sombra o se aclara el fondo. La flecha «›» de las tarjetas se mueve 3 px.
 - Se respeta `prefers-reduced-motion`.
+- Solo se animan `opacity` y `transform`. Nada de `filter: blur` en entradas de tarjetas, ni `width`/`height`/`bottom` (recalculan la página en cada cuadro y la animación se traba). Las barras crecen con `scaleX`/`scaleY` y lo que se arrastra se mueve con `translate3d`.
 
 ## 7. Celular (versión app)
 Por debajo de 900 px el marco desaparece y la barra lateral es un cajón. **Por debajo de 700 px manda `movil.css`**, que se carga después de `diseno.css` en las cinco páginas y convierte la web en una app.

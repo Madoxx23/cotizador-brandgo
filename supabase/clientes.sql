@@ -19,3 +19,10 @@ alter table public.clientes add column if not exists seguimiento jsonb not null 
 
 -- Los clientes inactivos que ya existían quedan como «pausado»
 update public.clientes set etapa = 'pausado' where activo = false and etapa = 'activo';
+
+-- Embudo del tablero (Clientes → Tablero): dos etapas más entre prospecto y cerrado.
+-- prospecto → propuesta (propuesta enviada) → cierre (a punto de cerrar) → activo (cerrado) · pausado · perdido
+-- Para un prospecto, «valor» es lo que se calcula que representaría si se cierra.
+alter table public.clientes drop constraint if exists clientes_etapa_check;
+alter table public.clientes add constraint clientes_etapa_check
+  check (etapa in ('prospecto', 'propuesta', 'cierre', 'activo', 'pausado', 'perdido'));
