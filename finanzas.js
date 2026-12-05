@@ -581,6 +581,21 @@
     }));
   }
 
+  // Los últimos n meses hasta el mes elegido: facturado por categoría y, aparte, lo que salió
+  function serieMeses(n) {
+    const out = [];
+    for (let i = n - 1; i >= 0; i--) {
+      const mes = addMonths(S.mes, -i);
+      const ps = S.all.pagos.filter(p => p.mes === mes);
+      const vals = Object.keys(CAT_ING).map(k => ps.filter(p => p.categoria === k).reduce((s, p) => s + (Number(p.valor) || 0), 0));
+      const gastos = S.all.gastos.filter(g => g.mes === mes && g.movimiento !== 'entrada').reduce((s, g) => s + (Number(g.valor) || 0), 0);
+      const nomina = S.all.nomina.filter(x => x.mes === mes).reduce((s, x) => s + (Number(x.valor) || 0), 0);
+      const [y, m] = mes.split('-');
+      out.push({ mes, vals, esc: gastos + nomina, label: monthLabel(mes), short: MESES[Number(m) - 1].slice(0, 3).toLowerCase() + ' ' + y.slice(2) });
+    }
+    return out;
+  }
+
   function viewResumen(body) {
     const t = totMes();
     const tp = totPrev();
@@ -608,6 +623,17 @@
       meta ? metaMeter({ facturado: t.facturado, meta }, 72)
         : h('button', { type: 'button', class: 'btn', onclick: () => openMeta(S.mes) }, '+ Definir meta de facturación')));
     body.append(h('div', { class: 'fin-tiles' }, tiles.map(([k, v, d, s]) => h('div', { class: 'fin-tile fin-rise' }, h('span', { class: 'k' }, k), counted(v), h('small', null, s), d))));
+    const G = window.BGGraficas;
+    if (G) body.append(h('section', { class: 'block fin-rise fin-trend' }, G.stackedBars({
+      title: 'Ingresos por mes',
+      caption: 'Facturado por categoría · bajo la línea, lo que salió (nómina + gastos)',
+      unit: 'facturados',
+      cats: Object.values(CAT_ING).map(c => ({ name: c.label })),
+      escName: 'Salidas',
+      fmt: money,
+      modes: [6, 12].map(n => ({ id: n, label: n + ' meses', bars: serieMeses(n) })),
+      onPick: b => { if (b.mes !== S.mes) { S.mes = b.mes; refresh(); } }
+    })));
 
     // Ingresos por categoría
     const ingRows = Object.entries(CAT_ING).map(([k, c]) => { const ps = S.pagos.filter(p => p.categoria === k); return { label: c.label, abbr: c.abbr, color: c.color, value: ps.reduce((s, p) => s + Number(p.valor), 0), sub: ps.length + (ps.length === 1 ? ' cobro' : ' cobros') }; });
@@ -616,7 +642,16 @@
     const pend = S.pagos.filter(p => estado(p) !== 'pagado').sort((a, b) => (Number(b.valor) - pagado(b)) - (Number(a.valor) - pagado(a)));
 
     body.append(h('div', { class: 'fin-grid' },
-      h('section', { class: 'block fin-rise' }, h('h3', null, 'Ingresos por categoría'), h('p', { class: 'fin-cap' }, 'Valor facturado del mes'), barChart(ingRows, t.facturado)),
+      G ? h('section', { class: 'block fin-rise' }, G.contextMeter({
+        title: 'Ingresos por categoría',
+        caption: alt => alt ? 'Lo que ya se recibió de cada categoría' : 'Valor facturado del mes',
+        window: meta,
+        fmt: money,
+        kinds: Object.entries(CAT_ING).map(([k, c]) => { const ps = S.pagos.filter(p => p.categoria === k); return { id: k, name: c.label, color: `var(--p-${c.color})`, k: ps.reduce((s, p) => s + Number(p.valor), 0), alt: ps.reduce((s, p) => s + pagado(p), 0) }; }),
+        of: (w, alt) => meta ? 'de ' + money(w) + ' de meta' : alt ? 'recibidos de ' + money(w) : 'facturados',
+        altNote: 'recibido',
+        action: { on: 'Ver recibido', off: 'Ver facturado' }
+      })) : h('section', { class: 'block fin-rise' }, h('h3', null, 'Ingresos por categoría'), h('p', { class: 'fin-cap' }, 'Valor facturado del mes'), barChart(ingRows, t.facturado)),
       h('section', { class: 'block fin-rise' }, h('h3', null, 'Gastos por categoría'), h('p', { class: 'fin-cap' }, 'Incluye nómina; sin préstamos recibidos'), gasRows.length ? barChart(gasRows, t.gastos + t.nomina, { single: true }) : h('p', { class: 'help' }, 'Sin gastos este mes.')),
       h('section', { class: 'block fin-rise' }, h('h3', null, 'Estado de los cobros'),
         h('div', { class: 'fin-states' }, porEstado.map(x => h('div', { class: 'fin-state' }, estadoChip(x.e), h('b', null, x.n), h('small', null, x.e === 'pagado' ? money(x.tot) + ' cobrados' : money(x.v) + ' por cobrar'))))),

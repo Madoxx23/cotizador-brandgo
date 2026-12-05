@@ -1,0 +1,433 @@
+/* Gráficas — Brandgo (graficas.js)
+   Estilos de dos componentes de Bencho (MIT · bencho.dev/licence): «Stacked bars» y «Context meter».
+   Los comentarios en inglés son los originales; los que están en español son de la adaptación.
+
+   Los tokens de Bencho se traducen a los del proyecto en la raíz de cada componente, para que nada
+   se filtre afuera:
+     --fill-on   → --ink    (la tinta)        --fill-slab → --paper (la tarjeta)
+     --card      → --paper                    --ink       → ya es el del proyecto
+     --font-ui   → --font   (Inter)           --signal    → --brand (el foco)
+     --pane-edge → --line   (el borde fino)
+   --c, --i, --stb-r y --stb-rr los pone graficas.js en línea. Con el tema oscuro --ink y --paper
+   cambian solos, así que los dos componentes también. */
+.stb, .ctx {
+  --fill-on: var(--ink);
+  --fill-slab: var(--paper);
+  --card: var(--paper);
+  --font-ui: var(--font);
+  --signal: var(--brand);
+  --pane-edge: var(--line);
+}
+
+/* Dentro de una tarjeta del proyecto (.block) la tarjeta ya la pone .block: el componente solo
+   aporta su contenido, sin segundo fondo ni segundo radio. */
+.block > .stb, .block > .ctx { padding: 0; background: none; border-radius: 0; width: auto; }
+
+/* ══ Stacked bars (lab/StackedBars.tsx) ═══ */
+.stb {
+  --stb-c1: color-mix(in srgb, var(--fill-on, #17181a) 100%, var(--fill-slab, #ffffff));
+  --stb-c2: color-mix(in srgb, var(--fill-on, #17181a) 78%, var(--fill-slab, #ffffff));
+  --stb-c3: color-mix(in srgb, var(--fill-on, #17181a) 60%, var(--fill-slab, #ffffff));
+  --stb-c4: color-mix(in srgb, var(--fill-on, #17181a) 44%, var(--fill-slab, #ffffff));
+  --stb-c5: color-mix(in srgb, var(--fill-on, #17181a) 32%, var(--fill-slab, #ffffff));
+  --stb-c6: color-mix(in srgb, var(--fill-on, #17181a) 22%, var(--fill-slab, #ffffff));
+  --stb-alert: color-mix(in srgb, var(--fill-on, #17181a) 100%, var(--fill-slab, #ffffff));
+  --stb-soft: color-mix(in srgb, var(--fill-on, #17181a) 72%, var(--fill-slab, #ffffff));
+  --stb-mute: color-mix(in srgb, var(--fill-on, #17181a) 52%, var(--fill-slab, #ffffff));
+  --stb-faint: color-mix(in srgb, var(--fill-on, #17181a) 32%, var(--fill-slab, #ffffff));
+  --stb-w6: color-mix(in srgb, var(--fill-on, #17181a) 6%, transparent);
+  --stb-w12: color-mix(in srgb, var(--fill-on, #17181a) 12%, transparent);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  box-sizing: border-box;
+  border-radius: 20px;
+  background: var(--fill-slab, #ffffff);
+  color: var(--fill-on, #17181a);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  user-select: none;
+  -webkit-user-select: none;}
+
+/* the Arc ring's and Audio trim's palette (2026-11-19), cool at the
+   foot of each stack warming to the top; the bounced bars keep the
+   status red, the one colour here that means something
+   Adaptación: los colores de las categorías de ingreso de Finanzas (CAT_ING), en su orden —
+   marketing mensual azul, campaña rosa, servicio naranja— y las salidas con --danger. */
+.stb[data-colour="on"] {
+  --stb-c1: var(--p-azul); --stb-c2: var(--p-rosa); --stb-c3: var(--p-naranja);
+  --stb-c4: var(--p-amarillo); --stb-c5: var(--p-verde); --stb-c6: var(--p-turquesa);
+  --stb-alert: var(--danger);}
+
+[data-stroke="on"] .stb { box-shadow: 0 0 0 1px var(--pane-edge); }
+
+/* header: icon tile, title, Day / Week */
+.stb-head { display: flex; align-items: center; gap: 12px; }
+
+.stb-titles { flex: 1; min-width: 0; }
+
+/* 16 / 13, the recent blocks' title and meta (Audio trim, Arc ring, 2026-11-19) */
+.stb-title { margin: 0; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; line-height: 22px; }
+
+.stb-sub { margin: 0; font-size: 13px; color: var(--stb-mute); line-height: 18px; font-variant-numeric: tabular-nums; }
+
+.stb-seg-ctl {
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 2px;
+  /* a pill, track and thumb, as the recent blocks' controls */
+  border-radius: 999px;
+  background: var(--stb-w6);}
+
+.stb-thumb {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc(50% - 2px);
+  border-radius: 999px;
+  background: var(--fill-slab, #ffffff);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--fill-on) 10%, transparent);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);}
+
+/* el segundo periodo (era «Week») */
+.stb-seg-ctl[data-mode="1"] .stb-thumb { transform: translateX(100%); }
+
+.stb-tab {
+  position: relative;
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0 12px;
+  height: 30px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--stb-mute);
+  cursor: pointer;
+  border-radius: 999px;
+  transition: color 160ms ease, scale 160ms cubic-bezier(0.22, 1, 0.36, 1);}
+
+.stb-tab[data-on] { color: var(--fill-on, #17181a); }
+
+.stb-tab:hover:not([data-on]) { color: var(--stb-soft); }
+
+.stb-tab:active { scale: 0.96; }
+
+.stb-tab:focus-visible { outline: 2px solid var(--signal, #2231dd); outline-offset: 0; }
+
+/* the one figure */
+.stb-figure { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; margin-bottom: -4px; }
+
+.stb-num {
+  font-size: 30px;
+  font-weight: 500;
+  /* proportional figures, a touch tighter (2026-11-19): tabular ones gave
+     the 1 an 8's width and the figure read gappy. It only changes on the
+     Day / Week switch, where it pops in fresh, so nothing jitters.
+     0: at -0.04 the narrow 1 crowded the 8, and -0.02 still read tight */
+  letter-spacing: 0em;
+  line-height: 32px;
+  font-variant-numeric: proportional-nums;}
+
+.stb-unit { font-size: 13px; color: var(--stb-mute); }
+
+/* Price flow's pop in: each character rises a touch from below, out
+   of a slight blur and from nothing, a hair past its mark — left to
+   right, 70ms apart */
+.stb-digit { display: inline-block; }
+
+.stb-digit[data-pop] {
+  animation: stb-pop 500ms cubic-bezier(0.34, 1.45, 0.64, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);}
+
+@media (prefers-reduced-motion: reduce) {
+  .stb-digit[data-pop] { animation: none; }
+}
+
+/* the plot: absolutely placed columns, each segment its own rounded box */
+.stb-plot { position: relative; width: 100%; touch-action: pan-y; cursor: crosshair; }
+
+.stb-cols { position: absolute; inset: 0; }
+
+.stb-base {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--stb-w12);}
+
+.stb-col { position: absolute; top: 0; bottom: 0; }
+
+.stb-bar,
+.stb-esc {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-radius: var(--stb-r);
+  transition:
+    height 600ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 14ms),
+    bottom 600ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 14ms),
+    background-color 160ms ease;}
+
+.stb-bar { background-color: var(--c); }
+
+.stb-esc { background-color: var(--stb-alert); }
+
+/* Mono: escalated is full ink, hatched, so it never reads as Identity */
+.stb[data-colour="off"] .stb-esc {
+  background-image: repeating-linear-gradient(-45deg, transparent 0 1.5px, var(--fill-slab, #ffffff) 1.5px 3px);}
+
+/* scrubbing: the others step back by mixing toward the slab */
+.stb[data-scrub] .stb-col:not([data-on]) .stb-bar {
+  background-color: color-mix(in srgb, var(--c) 38%, var(--fill-slab, #ffffff));}
+
+.stb[data-scrub] .stb-col:not([data-on]) .stb-esc {
+  background-color: color-mix(in srgb, var(--stb-alert) 38%, var(--fill-slab, #ffffff));}
+
+.stb-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  border: 1.5px solid var(--stb-mute);
+  border-radius: var(--stb-rr);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease;}
+
+.stb[data-scrub] .stb-ring { opacity: 1; }
+
+/* the tooltip: beside the column, gliding on a spring */
+.stb-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--fill-slab, #ffffff);
+  /* filled like the card, parted from the bars by a soft grey hairline */
+  border: 1px solid color-mix(in srgb, var(--fill-on, #17181a) 10%, var(--fill-slab, #ffffff));
+  font-size: 12px;
+  line-height: 16px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease;}
+
+.stb[data-scrub] .stb-tip { opacity: 1; }
+
+.stb-tip-head,
+.stb-tip-row { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+
+.stb-tip-head { justify-content: space-between; color: var(--stb-mute); margin-bottom: 2px; }
+
+.stb-tip b { font-weight: 500; font-variant-numeric: tabular-nums; color: var(--fill-on, #17181a); }
+
+.stb-tip-row span { flex: 1; color: var(--stb-soft); }
+
+.stb-tip-row b { font-weight: 400; }
+
+.stb-tip-row i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background-color: var(--c);}
+
+.stb-tip-row[data-esc] i { background-color: var(--stb-alert); }
+
+.stb[data-colour="off"] .stb-tip-row[data-esc] i {
+  background-image: repeating-linear-gradient(-45deg, transparent 0 1.5px, var(--fill-slab, #ffffff) 1.5px 3px);}
+
+/* one tiny footer: first and last date */
+.stb-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -8px;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--stb-faint);
+  font-variant-numeric: tabular-nums;}
+
+@keyframes stb-pop {
+  from { transform: translateY(0.18em); opacity: 0; filter: blur(2px); }
+  to { transform: none; opacity: 1; filter: blur(0); }}
+
+/* ══ Context meter ════════════════════════════════════════
+   lab/ContextMeter.tsx. A slab card: a head, a rolling figure, a
+   field of dots filled column by column, chips for the kinds, and a
+   foot with the room left and Compact. Each kind is a strength of
+   the ink, strongest first; the empty room is a faint wash
+   Adaptación: solo el estilo barra; los colores de cada tipo (--k-<id>) los pone graficas.js con
+   los de las categorías de Finanzas. */
+.ctx {
+  --ctx-empty: color-mix(in srgb, var(--fill-on, #17181a) 8%, var(--fill-slab, #fff));
+  box-sizing: border-box;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--fill-slab, var(--card, #fff));
+  color: var(--fill-on, var(--ink, #17181a));
+  font-family: var(--font-ui);
+  user-select: none;
+  -webkit-user-select: none;}
+
+[data-stroke="on"] .ctx { box-shadow: 0 0 0 1px var(--pane-edge); }
+
+.ctx-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+
+.ctx-titles { min-width: 0; }
+
+.ctx-title { margin: 0; font-size: 16px; line-height: 20px; font-weight: 500; letter-spacing: -0.01em; }
+
+.ctx-cap { margin: 2px 0 0; }
+
+.ctx-figure { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; margin: 12px 0 16px; }
+
+/* proportional figures, no tracking, as Traffic's (2026-11-19): tabular gave
+   the 1 an 8's width; the odometer only rolls on Compact / restore */
+.ctx-num { position: relative; font-size: 30px; line-height: 32px; font-weight: 500; letter-spacing: 0em; font-variant-numeric: proportional-nums; }
+
+/* the odometer: each digit a wheel, a window one line tall */
+.ctx-roll { display: flex; line-height: 1; }
+
+.ctx-wheel { position: relative; display: inline-block; height: 1.15em; overflow: hidden; }
+
+.ctx-digit { display: block; line-height: 1.15em; }
+
+/* la cifra que entra sube (o baja) desde 0.18em, sale de un desenfoque de 2px y se pasa un pelo
+   de su marca; la que sale se queda encima, quieta, y se apaga en 160ms */
+.ctx-digit[data-in="up"] { animation: ctx-in-up 500ms cubic-bezier(0.34, 1.45, 0.64, 1) both; }
+
+.ctx-digit[data-in="down"] { animation: ctx-in-down 500ms cubic-bezier(0.34, 1.45, 0.64, 1) both; }
+
+.ctx-digit[data-out] { position: absolute; inset: 0; animation: ctx-out 160ms ease both; }
+
+.ctx-sym { line-height: 1.15em; }
+
+/* the figure in words, for anyone not watching it roll */
+.ctx-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.ctx-of { font-size: 13px; color: color-mix(in srgb, var(--fill-on, #17181a) 52%, var(--fill-slab, #fff)); }
+
+/* the bar style: one stacked bar, a segment per kind and the room
+   left as a faint tail; widths ease, so Compact slides the chat down */
+.ctx-bar { display: flex; gap: 3px; height: 40px; }
+
+.ctx-seg {
+  display: block;
+  min-width: 3px;
+  flex-basis: 0;
+  border-radius: 6px;
+  /* the width is a real flex-grow transition, so the corners stay
+     true; slow out of the gate and long to settle, a fold not a cut */
+  transition:
+    flex-grow 820ms cubic-bezier(0.65, 0, 0.2, 1),
+    opacity 220ms ease;}
+
+/* the squeeze: the chat gives as it folds, and a softer give runs
+   down the bar after it. Two names so each press restarts it */
+.ctx-bar[data-wave="a"] .ctx-seg:not(.ctx-seg-room) { animation: ctx-give-a 760ms var(--ctx-wave, 0ms) cubic-bezier(0.33, 0, 0.2, 1) both; }
+
+.ctx-bar[data-wave="b"] .ctx-seg:not(.ctx-seg-room) { animation: ctx-give-b 760ms var(--ctx-wave, 0ms) cubic-bezier(0.33, 0, 0.2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ctx-seg { transition-duration: 1ms; }
+  .ctx-bar[data-wave] .ctx-seg { animation: none; }
+  .ctx-digit[data-in], .ctx-digit[data-out] { animation: none; }
+}
+
+.ctx-seg[data-kind] { background: var(--k); }
+
+.ctx-seg-room { background: var(--ctx-empty); }
+
+.ctx-seg[data-dim] { opacity: 0.22; }
+
+.ctx-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+
+.ctx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fill-on, #17181a) 6%, var(--fill-slab, #fff));
+  color: var(--fill-on, #17181a);
+  font: inherit;
+  font-size: 13px;
+  cursor: default;
+  transition: background-color 160ms ease, scale 260ms cubic-bezier(0.34, 1.56, 0.64, 1);}
+
+/* the chip gives a little under the pointer; keyed to data-on rather than
+   :hover, so hovering a kind in the field presses its chip too */
+.ctx-chip[data-on] { background: color-mix(in srgb, var(--fill-on, #17181a) 12%, var(--fill-slab, #fff)); scale: 0.975; }
+
+.ctx-chip:focus-visible { outline: 2px solid var(--signal, #2231dd); outline-offset: 1px; }
+
+.ctx-swatch { display: block; width: 8px; height: 8px; border-radius: 2px; background: var(--k); }
+
+.ctx-act {
+  flex: none;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  /* on a light card a solid black pill shouts over the meter it acts
+     on: a firm grey wash with ink words instead. A dark card keeps
+     the solid pill, where white on near-black reads calm */
+  background: color-mix(in srgb, var(--fill-on, #17181a) 10%, var(--fill-slab, #fff));
+  color: var(--fill-on, #17181a);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: scale 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease, color 220ms ease;}
+
+/* el «data-fill=dark» de Bencho es el tema oscuro del proyecto */
+html:root[data-theme="dark"] .ctx-act:not([data-quiet]) { background: var(--fill-on, #17181a); color: var(--fill-slab, #fff); }
+
+/* Undo is the way back, not the action: quieter than Compact in either
+   fill — a fainter wash, and on a light card muted words */
+.ctx-act[data-quiet] {
+  background: color-mix(in srgb, var(--fill-on, #17181a) 5%, var(--fill-slab, #fff));
+  color: color-mix(in srgb, var(--fill-on, #17181a) 64%, var(--fill-slab, #fff));}
+
+html:root[data-theme="dark"] .ctx-act[data-quiet] {
+  background: color-mix(in srgb, var(--fill-on, #17181a) 8%, var(--fill-slab, #fff));
+  color: var(--fill-on, #17181a);}
+
+.ctx-act:active { scale: 0.96; }
+
+.ctx-act:focus-visible { outline: 2px solid var(--signal, #2231dd); outline-offset: 2px; }
+
+@keyframes ctx-in-up { from { transform: translateY(0.18em); opacity: 0; filter: blur(2px); } to { transform: none; opacity: 1; filter: blur(0); } }
+
+@keyframes ctx-in-down { from { transform: translateY(-0.18em); opacity: 0; filter: blur(2px); } to { transform: none; opacity: 1; filter: blur(0); } }
+
+@keyframes ctx-out { to { opacity: 0; filter: blur(2px); } }
+
+@keyframes ctx-give-a { 0%, 100% { scale: 1 1; } 38% { scale: 1 var(--ctx-give, 0.93); } 72% { scale: 1 1.03; } }
+
+@keyframes ctx-give-b { 0%, 100% { scale: 1 1; } 38% { scale: 1 var(--ctx-give, 0.93); } 72% { scale: 1 1.03; } }
+
+/* En el celular: el control de periodo baja bajo el título si no cabe */
+@media (max-width: 700px) {
+  .stb-head { flex-wrap: wrap; }
+  .stb-titles { flex-basis: 100%; }
+  .stb-num, .ctx-num { font-size: 26px; line-height: 30px; }
+}
+
+/* Finanzas · Resumen: la tarjeta de tendencia va a todo el ancho, entre las cifras y la cuadrícula */
+.fin-trend { margin-top: 14px; }

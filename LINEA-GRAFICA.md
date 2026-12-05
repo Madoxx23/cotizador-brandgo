@@ -145,6 +145,18 @@ No se usan los `<select>`, casillas, calendarios ni `confirm()` del navegador. E
 ### Íconos
 Son de línea, de 15–18 px y trazo 1.6, en gris. Toman violeta cuando están activos y el color de su botón dentro de un botón de color.
 
+### Gráficas (`graficas.js` + `graficas.css`)
+Hay dos componentes de Bencho (MIT · bencho.dev/licence), pasados a JS sin React:
+- **`stackedBars`** se usa en *Finanzas → Resumen → Ingresos por mes*.
+  - Hay una barra por mes, apilada por categoría de ingreso, y bajo la línea van las salidas.
+  - Al pasar el dedo o el mouse aparecen un anillo y un tooltip que siguen a la barra.
+  - Con el mouse, un clic abre ese mes.
+- **`contextMeter`** (estilo barra) se usa en *Ingresos por categoría*.
+  - La ventana es la meta del mes; si no hay meta, es lo facturado.
+  - «Ver recibido» encoge cada categoría a lo que ya se cobró.
+
+Los colores salen de las categorías de Finanzas (`--p-*`) y las salidas usan `--danger`. Los tokens de Bencho se traducen a los del proyecto en la raíz de cada componente.
+
 ---
 
 ## 6. Movimiento
