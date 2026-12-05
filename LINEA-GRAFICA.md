@@ -139,8 +139,19 @@ Tienen un ícono 3D en un cuadro gris de 42 px, un rótulo en mayúsculas, un t�
 - Abajo van el interruptor de tema y la **tarjeta de cuenta**, blanca, con las iniciales en un círculo violeta suave y el correo.
 - **Clientes** es una pestaña de Finanzas (`clientes.js`, que Finanzas dibuja con `BGClientes.view`). `clientes.html` y `/crm` solo redirigen a `finanzas.html?tab=clientes`.
   - Tiene dos vistas, **tablero** (kanban) y lista. En el tablero, la tarjeta se arrastra de columna para cambiar de etapa: con el mouse al moverla y con el dedo al dejarla presionada.
+  - Cada tarjeta muestra los servicios cotizados como etiquetas y tiene un botón de notas que las abre dentro de la tarjeta para leerlas o agregar una.
   - Las etapas son prospecto → propuesta → por cerrar → cerrado (activo), más pausado y perdido.
   - Mientras está en el embudo, «valor» es el valor aproximado. «Generar cuenta de cobro» lleva a Cuentas de cobro con los servicios elegidos.
+
+### Formularios (orden de la referencia)
+Cada campo sigue el mismo orden: **rótulo arriba** (14 px, tinta, «opcional» en gris), luego el control de 40 px con radio 10 y borde fino, y una **ayuda gris** corta debajo (`.fhelp`). Nunca va el rótulo a la izquierda.
+- **Elección única de hasta 4 opciones:** control segmentado (riel gris, la elegida en blanco).
+- **Elección única de 5 o más:** etiquetas.
+- **Selección múltiple:** etiquetas dentro de un campo (`.fsel-tags`), con «+ opción» y ✕.
+- **Prefijo y sufijo:** van dentro del mismo campo (`$ … COP`).
+- **Secciones:** título de 15 px con una línea arriba.
+
+Los estilos están en el bloque «FORMULARIOS» al final de `movil.css`.
 
 ### Controles propios
 No se usan los `<select>`, casillas, calendarios ni `confirm()` del navegador. En la web están en `controles.js` y en el CRM en `crm/src/components/controls.tsx`.

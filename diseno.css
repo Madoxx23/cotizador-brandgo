@@ -1232,16 +1232,41 @@ h1, h2, h3, .q, .home2-q, .fin-h2, .gui-hero h1 { font-family: var(--font); }
   cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform .18s var(--ease, ease), box-shadow .18s ease, opacity .15s ease; }
 .cli-kcard:hover { transform: translateY(-1px); box-shadow: 0 6px 18px -8px rgba(16,24,40,.22); }
 .cli-kcard:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.cli-kcard-t { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.cli-kcard-t > span { display: flex; flex-direction: column; min-width: 0; }
-.cli-kcard-t b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cli-kcard-t small { font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cli-kcard-v { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
-.cli-kcard-v > span:first-child { display: flex; flex-direction: column; }
-.cli-kcard-v small { font-size: 11.5px; color: var(--ink-3); }
-.cli-kcard-v b { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.cli-kcard-v .fin-chip { transform: scale(.92); transform-origin: right bottom; }
-.cli-kcard-debe { font-size: 12px; font-weight: 600; color: var(--p-naranja); background: var(--p-naranja-bg); padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+/* Cabecera: avatar · nombre y contacto · botón de notas */
+.cli-kcard { gap: 10px; padding: 12px 12px 12px; }
+.cli-kcard-t { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.cli-kcard-t .cli-av { width: 32px; height: 32px; font-size: 12px; }
+.cli-kcard-n { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cli-kcard-n b { font-size: 14px; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cli-kcard-n small { font-size: 12px; line-height: 1.3; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cli-knotas-btn { display: inline-flex; align-items: center; gap: 4px; height: 26px; min-width: 26px; padding: 0 6px; justify-content: center; border: 0; border-radius: 8px;
+  background: transparent; color: var(--ink-3); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+.cli-knotas-btn .fin-ico { width: 15px; height: 15px; }
+.cli-knotas-btn:hover, .cli-knotas-btn[aria-expanded="true"] { background: var(--track); color: var(--ink); }
+/* Servicios cotizados, como etiquetas */
+.cli-ktags { display: flex; flex-wrap: wrap; gap: 4px; }
+.cli-ktag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 6px; background: var(--c-bg); color: var(--c); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+:root[data-theme="dark"] .cli-ktag { background: color-mix(in srgb, var(--c) 18%, transparent); }
+/* Valor y deuda en una fila, separados por una línea fina */
+.cli-kcard-v { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.cli-kcard-m, .cli-kcard-debe { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cli-kcard-v small { font-size: 11.5px; color: var(--ink-3); line-height: 1.2; }
+.cli-kcard-v b { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cli-kcard-debe { align-items: flex-end; text-align: right; }
+.cli-kcard-debe small { color: var(--p-naranja); }
+.cli-kcard-debe b { font-size: 13px; color: var(--p-naranja); }
+/* Notas dentro de la tarjeta */
+.cli-knotas { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); cursor: default; }
+.cli-knotas ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; }
+.cli-knotas li { padding: 8px 10px; border-radius: 10px; background: var(--track); }
+.cli-knotas li small { display: block; font-size: 11px; color: var(--ink-3); margin-bottom: 2px; }
+.cli-knotas li p { margin: 0; font-size: 13px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+.cli-knotas-vacio { margin: 0; font-size: 12.5px; color: var(--ink-3); }
+.cli-knotas-mas { align-self: flex-start; border: 0; background: none; padding: 0; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--brand); cursor: pointer; }
+.cli-knota-new { display: flex; gap: 6px; }
+.cli-knota-in { flex: 1; min-width: 0; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; }
+.cli-knota-in:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent); }
+.cli-kcard.con-notas { cursor: default; }
 .cli-kcard-cc { justify-content: center; width: 100%; }
 .cli-kcard-cc .fin-ico { width: 15px; height: 15px; }
 .cli-kcard.levantada { opacity: .35; transform: none; box-shadow: none; }

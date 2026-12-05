@@ -26,3 +26,7 @@ update public.clientes set etapa = 'pausado' where activo = false and etapa = 'a
 alter table public.clientes drop constraint if exists clientes_etapa_check;
 alter table public.clientes add constraint clientes_etapa_check
   check (etapa in ('prospecto', 'propuesta', 'cierre', 'activo', 'pausado', 'perdido'));
+
+-- Servicios que se le cotizan al cliente (etiquetas del tablero): ["marketing", "campana", "diseno", "produccion", "otro"]
+alter table public.clientes add column if not exists servicios jsonb not null default '[]'::jsonb
+  check (jsonb_typeof(servicios) = 'array');

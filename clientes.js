@@ -34,7 +34,7 @@
     otro:       { label: 'Otro', color: 'violeta' }
   };
   const SERV_DE = { mensual: 'marketing', campana: 'campana', servicio: 'otro' };
-  const EXTRA = ['contacto', 'telefono', 'correo', 'ciudad', 'instagram', 'etapa', 'seguimiento'];
+  const EXTRA = ['contacto', 'telefono', 'correo', 'ciudad', 'instagram', 'etapa', 'seguimiento', 'servicios'];
   const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
   const pad = n => String(n).padStart(2, '0');
@@ -219,7 +219,7 @@
     app.append(h('section', { class: 'cli-hero' },
       ini(c, 64),
       h('div', { class: 'cli-hero-t' },
-        h('div', { class: 'cli-hero-tags' }, etapaPill(e), catChip(c.categoria)),
+        h('div', { class: 'cli-hero-tags' }, etapaPill(e), catChip(c.categoria), (Array.isArray(c.servicios) ? c.servicios : []).filter(x => SERV[x]).map(x => h('span', { class: 'cli-ktag', style: pv(SERV[x].color) }, SERV[x].label))),
         h('h1', { class: 'q' }, c.nombre),
         h('p', { class: 'help' }, [c.contacto, c.ciudad].filter(Boolean).join(' · ') || 'Sin datos de contacto todavía')),
       h('button', { type: 'button', class: 'btn', onclick: () => openEditor(c) }, icon('lapiz'), 'Editar')));
@@ -341,16 +341,56 @@
     arrastre(board, cols, totales);
   }
 
+  // Notas abiertas en el tablero (sobreviven a que la tarjeta se vuelva a dibujar)
+  const notasAbiertas = new Set();
+  const notasDe = c => Array.isArray(c.seguimiento) ? c.seguimiento.slice().sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '') || (b.id || '').localeCompare(a.id || '')) : [];
+
+  /* Tarjeta del tablero: quién es → qué se le cotiza → cuánto vale → lo que toca hacer.
+     Las notas se abren dentro de la tarjeta, sin salir del tablero. */
   function kcard(c) {
     const e = etapaDe(c), k = cuentaDe(c);
+    const notas = notasDe(c);
+    const abierta = notasAbiertas.has(c.id);
     const sub = [c.contacto, c.ciudad].filter(Boolean).join(' · ') || (CAT[c.categoria] || CAT.servicio).label;
-    const card = h('div', { class: 'cli-kcard', tabindex: 0, role: 'button', 'data-id': c.id, 'aria-label': c.nombre + ' · ' + ETAPAS[e].label,
-      onclick: ev => { if (ev.target.closest('button') || card.dataset.dragged) return; go(c.id); },
+    const servs = (Array.isArray(c.servicios) ? c.servicios : []).filter(x => SERV[x]);
+    const tags = servs.length ? servs.map(x => h('span', { class: 'cli-ktag', style: pv(SERV[x].color) }, SERV[x].label))
+      : [h('span', { class: 'cli-ktag', style: pv((CAT[c.categoria] || CAT.servicio).color) }, (CAT[c.categoria] || CAT.servicio).label)];
+    const notasBtn = h('button', { type: 'button', class: 'cli-knotas-btn', 'aria-expanded': String(abierta), 'aria-label': (notas.length ? notas.length + ' notas' : 'Sin notas') + ' · ' + (abierta ? 'ocultar' : 'ver'),
+      title: abierta ? 'Ocultar notas' : 'Ver notas',
+      onclick: () => { if (abierta) notasAbiertas.delete(c.id); else notasAbiertas.add(c.id); card.replaceWith(kcard(c)); } },
+      icon('nota'), notas.length ? h('span', null, notas.length) : null);
+
+    let panel = null;
+    if (abierta) {
+      const ta = h('input', { class: 'cli-knota-in', placeholder: 'Escribe una nota y Enter', 'aria-label': 'Nueva nota para ' + c.nombre, maxlength: 1000,
+        onkeydown: ev => { if (ev.key === 'Enter') { ev.preventDefault(); guardar(); } } });
+      const guardar = async () => {
+        const t = ta.value.trim(); if (!t) { ta.focus(); return; }
+        if (S.faltaSQL) { toast('Corre supabase/clientes.sql para guardar notas'); return; }
+        ta.disabled = true;
+        const nueva = { id: Date.now().toString(36), fecha: todayISO(), texto: t.slice(0, 1000), autor: S.user.email || '' };
+        try {
+          const r = await upd(c.id, { seguimiento: [...(c.seguimiento || []), nueva] });
+          Object.assign(c, r && r.id ? r : { seguimiento: [...(c.seguimiento || []), nueva] });
+          const n = kcard(c); card.replaceWith(n); const i = n.querySelector('.cli-knota-in'); if (i) i.focus();
+        } catch (x) { console.error(x); toast('No se pudo guardar la nota'); ta.disabled = false; }
+      };
+      panel = h('div', { class: 'cli-knotas' },
+        notas.length ? h('ol', null, notas.slice(0, 4).map(n => h('li', null, h('small', null, dateShort(n.fecha) + (n.autor ? ' · ' + n.autor.split('@')[0] : '')), h('p', null, n.texto))))
+          : h('p', { class: 'cli-knotas-vacio' }, 'Aún no hay notas.'),
+        notas.length > 4 ? h('button', { type: 'button', class: 'cli-knotas-mas', onclick: () => go(c.id) }, 'Ver las ' + notas.length + ' notas en la ficha') : null,
+        h('div', { class: 'cli-knota-new' }, ta, h('button', { type: 'button', class: 'btn small primary', onclick: guardar }, 'Agregar')));
+    }
+
+    const card = h('div', { class: 'cli-kcard' + (abierta ? ' con-notas' : ''), tabindex: 0, role: 'button', 'data-id': c.id, 'aria-label': c.nombre + ' · ' + ETAPAS[e].label,
+      onclick: ev => { if (ev.target.closest('button, input, .cli-knotas') || card.dataset.dragged) return; go(c.id); },
       onkeydown: ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === card) { ev.preventDefault(); go(c.id); } } },
-      h('div', { class: 'cli-kcard-t' }, ini(c, 34), h('span', null, h('b', null, c.nombre), h('small', null, sub))),
+      h('div', { class: 'cli-kcard-t' }, ini(c, 32), h('span', { class: 'cli-kcard-n' }, h('b', null, c.nombre), h('small', null, sub)), notasBtn),
+      h('div', { class: 'cli-ktags' }, tags),
       h('div', { class: 'cli-kcard-v' },
-        h('span', null, h('small', null, EMBUDO.includes(e) ? 'Valor aprox.' : 'Valor'), h('b', null, money(c.valor))),
-        k.porCobrar ? h('span', { class: 'cli-kcard-debe' }, 'Debe ' + money(k.porCobrar)) : catChip(c.categoria)),
+        h('span', { class: 'cli-kcard-m' }, h('small', null, EMBUDO.includes(e) ? 'Valor aprox.' : 'Valor'), h('b', null, money(c.valor))),
+        k.porCobrar ? h('span', { class: 'cli-kcard-debe' }, h('small', null, 'Debe'), h('b', null, money(k.porCobrar))) : null),
+      panel,
       e === 'cierre' ? h('button', { type: 'button', class: 'btn small primary cli-kcard-cc', onclick: () => openCobro(c) }, icon('cobro'), 'Generar cuenta de cobro') : null);
     return card;
   }
@@ -410,7 +450,7 @@
     }
     board.addEventListener('pointerdown', e => {
       const card = e.target.closest('.cli-kcard');
-      if (!card || e.button !== 0 || e.target.closest('button, a')) return;
+      if (!card || e.button !== 0 || e.target.closest('button, a, input, .cli-knotas')) return;
       st = { card, id: card.dataset.id, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, type: e.pointerType, on: false, over: null };
       if (e.pointerType !== 'mouse') st.timer = setTimeout(() => { if (st && !st.on) start(); }, 260);
     });
@@ -458,7 +498,9 @@
      HOJA: cuenta de cobro con los servicios elegidos
      ===================================================================== */
   function openCobro(c) {
-    const lineas = [{ tipo: SERV_DE[c.categoria] || 'otro', titulo: c.plan || '', precio: Number(c.valor) || 0 }];
+    // Una línea por servicio cotizado (el valor aproximado va en la primera); si no hay, la del tipo de cliente
+    const cot = (Array.isArray(c.servicios) ? c.servicios : []).filter(k => SERV[k]);
+    const lineas = (cot.length ? cot : [SERV_DE[c.categoria] || 'otro']).map((k, i) => ({ tipo: k, titulo: i === 0 && k === 'marketing' ? (c.plan || '') : '', precio: i === 0 ? (Number(c.valor) || 0) : 0 }));
     let cerrar = EMBUDO.includes(etapaDe(c));
     const box = h('div', { class: 'cli-cc-lines' });
     const totalEl = h('b');
@@ -518,7 +560,9 @@
     if (c) f.etapa = etapaDe(c);
     const err = h('div', { class: 'fin-err', role: 'alert' });
     const inp = (key, id, attrs) => { const el = h('input', Object.assign({ class: 'field', id, oninput: e => { f[key] = e.target.value; } }, attrs || {})); el.value = f[key] == null ? '' : f[key]; return el; };
-    const lbl = (text, id, el, opt) => h('div', null, h('label', { class: 'label', for: id }, text, opt ? h('span', { class: 'fin-muted' }, ' · opcional') : null), el);
+    // Un campo: rótulo arriba, control y, si hace falta, una ayuda corta debajo
+    const lbl = (text, id, el, opt, ayuda) => h('div', null, h('label', { class: 'label', for: id }, text, opt ? h('span', { class: 'fin-muted' }, 'opcional') : null), el, ayuda ? h('small', { class: 'fhelp' }, ayuda) : null);
+    const grupo = (text, el, ayuda) => h('div', null, h('span', { class: 'label' }, text), el, ayuda ? h('small', { class: 'fhelp' }, ayuda) : null);
     const picker = (map, key) => h('div', { class: 'fin-cats', role: 'radiogroup' }, Object.entries(map).map(([k, v]) =>
       h('button', { type: 'button', role: 'radio', 'aria-checked': f[key] === k ? 'true' : 'false', class: 'fin-cat', style: pv(v.color), onclick: ev => { f[key] = k; if (key === 'etapa') valorLbl.textContent = valorTxt(); ev.currentTarget.parentNode.querySelectorAll('.fin-cat').forEach(b => b.setAttribute('aria-checked', b === ev.currentTarget ? 'true' : 'false')); } }, v.abbr ? h('b', null, v.abbr) : null, v.label)));
     const valor = inp('valor', 'ce-valor', { inputmode: 'numeric', placeholder: '0', oninput: e => { f.valor = num(e.target.value); e.target.value = f.valor ? fmtMoney(f.valor) : ''; } });
@@ -527,13 +571,29 @@
     // Mientras está en el embudo, el valor es un cálculo: lo que representaría si se cierra
     const valorTxt = () => EMBUDO.includes(f.etapa) ? 'Valor aproximado si se cierra' : 'Valor que representa';
     const valorLbl = h('label', { class: 'label', for: 'ce-valor' }, valorTxt());
+    // Servicios que se le cotizan: varias opciones a la vez
+    f.servicios = Array.isArray(f.servicios) ? f.servicios.filter(k => SERV[k]) : [];
+    const servBox = h('div', { class: 'fsel-tags', role: 'group', 'aria-label': 'Servicios que se cotizan' });
+    const drawServ = () => {
+      servBox.innerHTML = '';
+      Object.entries(SERV).forEach(([k, v]) => {
+        const on = f.servicios.includes(k);
+        servBox.append(h('button', { type: 'button', class: 'fsel-tag', 'aria-pressed': String(on), style: pv(v.color), 'aria-label': (on ? 'Quitar ' : 'Agregar ') + v.label,
+          onclick: () => { f.servicios = on ? f.servicios.filter(x => x !== k) : [...f.servicios, k]; drawServ(); } }, on ? null : '+ ', v.label, on ? h('span', { class: 'x', 'aria-hidden': 'true' }, '✕') : null));
+      });
+    };
+    drawServ();
+    const notaEl = h('textarea', { class: 'area', id: 'ce-notas', rows: 3, maxlength: 500, placeholder: 'Ej. Paga 50% al inicio y 50% a los 15 días', oninput: e => { f.notas = e.target.value; } });
+    notaEl.value = f.notas || '';
 
     const content = h('div', { class: 'stack' },
-      lbl('Nombre del cliente o marca', 'ce-nombre', inp('nombre', 'ce-nombre', { placeholder: 'Ej. Florentino', class: 'field big' })),
-      sinSQL ? null : h('div', null, h('span', { class: 'label' }, 'Etapa'), picker(ETAPAS, 'etapa')),
-      h('div', null, h('span', { class: 'label' }, 'Tipo de cliente'), picker(CAT, 'categoria')),
-      h('div', { class: 'grid2' }, h('div', null, valorLbl, h('div', { class: 'money small' }, h('span', null, '$'), valor, h('span', { style: { fontSize: '15px', fontWeight: 700 } }, 'COP'))),
-        lbl('Día de pago', 'ce-dia', inp('dia_pago', 'ce-dia', { type: 'number', min: 1, max: 31, placeholder: 'Ej. 15' }), true)),
+      lbl('Nombre del cliente o marca', 'ce-nombre', inp('nombre', 'ce-nombre', { placeholder: 'Ej. Florentino', class: 'field big' }), false, 'Así aparece en cotizaciones y cuentas de cobro.'),
+      sinSQL ? null : grupo('Etapa', picker(ETAPAS, 'etapa'), 'En qué punto va. Se cambia también arrastrando la tarjeta en el tablero.'),
+      grupo('Tipo de cliente', picker(CAT, 'categoria')),
+      sinSQL ? null : grupo('Servicios que se cotizan', servBox, 'Se ven como etiquetas en el tablero y llenan la cuenta de cobro.'),
+      h('div', { class: 'grid2' }, h('div', null, valorLbl, h('div', { class: 'money small' }, h('span', null, '$'), valor, h('span', null, 'COP')), h('small', { class: 'fhelp' }, 'Al mes si es marketing mensual.')),
+        lbl('Día de pago', 'ce-dia', inp('dia_pago', 'ce-dia', { type: 'number', min: 1, max: 31, placeholder: 'Ej. 15' }), true, 'Del 1 al 31.')),
+      lbl('Nota', 'ce-notas', notaEl, true, 'Máximo 500 caracteres. Las notas de cada reunión van en Seguimiento.'),
       sinSQL ? null : h('div', { class: 'fin-subhead' }, 'Contacto'),
       sinSQL ? null : h('div', { class: 'grid2' }, lbl('Persona de contacto', 'ce-contacto', inp('contacto', 'ce-contacto', { placeholder: 'Ej. Valentina Gómez', autocomplete: 'off' }), true),
         lbl('Ciudad', 'ce-ciudad', inp('ciudad', 'ce-ciudad', { placeholder: 'Ej. Medellín' }), true)),
@@ -541,11 +601,10 @@
         lbl('Correo', 'ce-correo', inp('correo', 'ce-correo', { type: 'email', placeholder: 'nombre@empresa.com' }), true)),
       sinSQL ? null : lbl('Instagram', 'ce-ig', inp('instagram', 'ce-ig', { placeholder: '@marca' }), true),
       h('div', { class: 'fin-subhead' }, 'Para la cuenta de cobro'),
-      h('div', null, h('span', { class: 'label' }, 'Tipo de documento'), picker({ NIT: { label: 'NIT', color: 'azul' }, 'C.C.': { label: 'C.C.', color: 'azul' }, 'C.E.': { label: 'C.E.', color: 'azul' } }, 'tipo_id')),
+      grupo('Tipo de documento', picker({ NIT: { label: 'NIT', color: 'azul' }, 'C.C.': { label: 'C.C.', color: 'azul' }, 'C.E.': { label: 'C.E.', color: 'azul' } }, 'tipo_id')),
       h('div', { class: 'grid2' }, lbl('Número de documento', 'ce-numid', inp('num_id', 'ce-numid', { placeholder: 'Ej. 900.123.456-7' }), true),
         lbl('Plan que tiene', 'ce-plan', inp('plan', 'ce-plan', { placeholder: 'Ej. Plan Crecimiento' }), true)),
       lbl('Dirección', 'ce-dir', inp('direccion', 'ce-dir', { placeholder: 'Dirección del cliente' }), true),
-      lbl('Nota', 'ce-notas', inp('notas', 'ce-notas', { placeholder: 'Ej. Paga 50% al inicio y 50% a los 15 días' }), true),
       err);
 
     const save = h('button', { type: 'button', class: 'btn primary huge', onclick: async () => {
@@ -556,7 +615,7 @@
       ['num_id', 'direccion', 'plan'].forEach(k => { const v = t(f[k]); if (v || (c && c[k])) row[k] = v; });
       if (row.num_id || (c && c.tipo_id)) row.tipo_id = f.tipo_id || 'NIT';
       if (!sinSQL) {
-        Object.assign(row, { contacto: t(f.contacto), telefono: t(f.telefono), correo: t(f.correo), ciudad: t(f.ciudad), instagram: t(f.instagram), etapa: f.etapa });
+        Object.assign(row, { contacto: t(f.contacto), telefono: t(f.telefono), correo: t(f.correo), ciudad: t(f.ciudad), instagram: t(f.instagram), etapa: f.etapa, servicios: f.servicios });
         row.activo = f.etapa === 'activo';
       }
       try {
@@ -565,9 +624,16 @@
         catch (x) {
           // La base aún no tiene las columnas nuevas: guarda lo básico y avisa
           if (!/column|schema cache/i.test(x.message || '')) throw x;
-          EXTRA.forEach(k => delete row[k]); delete row.activo;
-          r = edit ? await upd(c.id, row) : await ins(row);
-          S.faltaSQL = true;
+          if (/servicios/i.test(x.message || '')) {
+            // Solo falta la columna nueva de servicios: guarda lo demás y avisa
+            delete row.servicios;
+            r = edit ? await upd(c.id, row) : await ins(row);
+            toast('Para guardar los servicios, corre otra vez supabase/clientes.sql');
+          } else {
+            EXTRA.forEach(k => delete row[k]); delete row.activo;
+            r = edit ? await upd(c.id, row) : await ins(row);
+            S.faltaSQL = true;
+          }
         }
         closeSheet(); toast(edit ? 'Cliente actualizado' : 'Cliente creado');
         await refresh();
