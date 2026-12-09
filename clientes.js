@@ -141,7 +141,7 @@
     if (c) viewFicha(c, app); else viewLista(app);
     if (!S.cuentas.length && !S.guiones.length) cargarGuiones().then(() => { if (c && root.isConnected) { root.innerHTML = ''; viewFicha(c, root); } });
   }
-  window.BGClientes = { view, reset() { guionesP = null; } };
+  window.BGClientes = { view, reset() { guionesP = null; }, nuevo: () => openEditor() };
 
   function avisoSQL() {
     return S.faltaSQL ? h('div', { class: 'cli-aviso' }, h('b', null, 'Falta un paso para guardar contacto, etapa y seguimiento.'),

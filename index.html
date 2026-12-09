@@ -8,10 +8,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Oswald:wght@700&family=Instrument+Serif&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Oswald:wght@700&family=Instrument+Serif&display=swap">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="diseno.css">
 <link rel="stylesheet" href="movil.css">
+<link rel="stylesheet" href="holgura.css">
 <script src="sidebar.js"></script>
 <script src="controles.js" defer></script>
 <script src="theme.js"></script>
@@ -25,10 +26,15 @@
 </header>
 
 <main class="home2">
-  <p class="home2-date reveal" id="hoy"></p>
-  <div class="home2-team reveal"><div class="av-stack" id="team"></div><span>Hola, equipo</span></div>
-  <h1 class="home2-q reveal" style="--i:1">¿Qué necesitas hoy?</h1>
-  <p class="home2-help reveal" style="--i:2">Elige una tarea. Cada una te lleva paso a paso y al final descargas el PDF listo para enviar al cliente.</p>
+  <section class="home2-cover mesh reveal">
+    <p class="home2-date" id="hoy"></p>
+    <div class="home2-team"><div class="av-stack" id="team"></div><span>Hola, equipo</span></div>
+    <div class="home2-ask">
+      <h1 class="home2-q bubble">¿Qué necesitas hoy?</h1>
+      <svg class="bubble-cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 19 21 12 17 5 21z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+    </div>
+    <p class="home2-help">Elige una tarea. Cada una te lleva paso a paso y al final descargas el PDF listo para enviar al cliente.</p>
+  </section>
 
   <div class="tools">
     <a class="tool reveal t-violeta" href="cotizador.html" style="--i:3">

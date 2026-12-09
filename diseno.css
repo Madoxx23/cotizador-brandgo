@@ -1,3 +1,5 @@
+/* Capa «viejo»: todo lo anterior a la línea gráfica v2 vive en esta capa. holgura.css va sin capa y manda sobre ella. */
+@layer viejo {
 /* =====================================================================
    DISEÑO · estilo «producto SaaS» limpio y compacto
    Capa que se carga DESPUÉS de styles.css en todas las páginas.
@@ -592,7 +594,7 @@ body, .block, .btn, .field, .area, .select, .topbar { transition: background-col
   .fin-tabs { gap: 0; }
   .fin-tabs button, :root[data-theme="dark"] .fin-tabs button, .fin-tabs button.on, :root[data-theme="dark"] .fin-tabs button.on {
     height: 50px; padding: 0; gap: 3px; flex-direction: column; border: 0; border-radius: 10px; font-size: 10.5px; font-weight: 500;
-    background: transparent !important; box-shadow: none !important; color: var(--ink-2);
+    background: transparent; box-shadow: none; color: var(--ink-2);
   }
   .fin-tabs button .fin-ico { width: 22px; height: 22px; }
   .fin-tabs button.on, :root[data-theme="dark"] .fin-tabs button.on { color: var(--brand); }
@@ -972,7 +974,7 @@ h1, h2, h3, .q, .home2-q, .fin-h2, .gui-hero h1 { font-family: var(--font); }
   content: ""; position: absolute; left: 6px; right: 6px; bottom: 0; height: 2px; border-radius: 2px; background: var(--brand); display: block; inset-inline: 6px; top: auto; width: auto; opacity: 1; transform: none; padding: 0; box-shadow: none;
 }
 .fin-tabs button.on .fin-ico { color: var(--brand); }
-.fin-tabs button b { background: var(--track) !important; color: var(--ink-2) !important; border-radius: 999px; font-size: 11.5px; font-weight: 500; padding: 1px 7px; }
+.fin-tabs button b { background: var(--track); color: var(--ink-2); border-radius: 999px; font-size: 11.5px; font-weight: 500; padding: 1px 7px; }
 
 /* Control segmentado (filtros y vistas): riel gris con la opción activa en blanco */
 .seg, :root[data-theme="dark"] .seg { background: var(--track); border: 0; border-radius: 12px; padding: 3px; box-shadow: none; gap: 2px; }
@@ -1119,7 +1121,7 @@ h1, h2, h3, .q, .home2-q, .fin-h2, .gui-hero h1 { font-family: var(--font); }
 }
 @media (max-width: 700px) {
   .fin-bar, :root[data-theme="dark"] .fin-bar { border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--paper) 94%, transparent); padding: 4px; box-shadow: var(--shadow-md); }
-  .fin-tabs button.on::after { display: none !important; }
+  .fin-tabs button.on::after { display: none; }
   .fin-tabs button.on, :root[data-theme="dark"] .fin-tabs button.on { color: var(--brand); }
   .brand-txt span { display: none; }
 }
@@ -1311,4 +1313,6 @@ body.cli-arrastrando .cli-kcard:hover { transform: none; box-shadow: var(--m-sha
   .cli-vista button { flex: 1; justify-content: center; }
   .cli-cc-row { grid-template-columns: minmax(0, 1fr) auto; }
   .cli-cc-row .money { grid-column: 1 / -1; grid-row: 2; }
+}
+
 }

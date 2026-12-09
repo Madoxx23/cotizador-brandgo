@@ -23,6 +23,8 @@
     finanzas: '<path d="M4 20h16"/><path d="M6.5 16.5V12M11 16.5V7.5M15.5 16.5v-6M20 16.5V9.5"/>',
     guiones: '<rect x="3" y="6.5" width="12.5" height="11" rx="2.2"/><path d="M15.5 10.5l5-3v9l-5-3"/>',
     crm: '<circle cx="9" cy="7.5" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.2a6 6 0 0 1 3 5.8"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    gasto: '<path d="M4 7.5h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 7.5 6.5 3.5h11L20 7.5M9.5 12h5"/>',
     logout: '<path d="M15 4.5h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-3M10 16.5 14.5 12 10 7.5M14.5 12H4"/>'
   };
   const TOOLS = [
@@ -72,7 +74,7 @@
     document.body.prepend(scrim);
 
     const logo = aside.querySelector('#sbLogo');
-    const setLogo = () => { if (window.BG && window.BG.A) logo.src = window.BG.A.logo; };
+    const setLogo = () => { const A = (window.BG && window.BG.A) || window.ASSETS; if (A && A.logo) logo.src = A.logo; };
     let tries = 0; const t = setInterval(() => { setLogo(); if (logo.getAttribute('src') || ++tries > 40) clearInterval(t); }, 50); setLogo();
     window.addEventListener('load', setLogo);
 
@@ -91,19 +93,53 @@
       bar.prepend(b);
     }
 
-    // Celular: barra flotante inferior (Inicio y herramientas) + botón redondo que abre el menú completo.
-    // Solo se ve en pantallas angostas (movil.css); en las páginas con su propia barra inferior se oculta.
-    const MN = [['./', 'Inicio', 'home', 'inicio'], ['cotizador.html', 'Cotizar', 'cotizar'], ['cuenta-de-cobro.html', 'Cobros', 'cobro'],
-      ['finanzas.html', 'Finanzas', 'finanzas'], ['guiones.html', 'Guiones', 'guiones']];
+    // Celular (línea gráfica v2, §9): barra de pestañas blanca, solo iconos, con el «+» de brillo azul en el centro.
+    // Inicio · Cotizar · + · Cobros · Finanzas. Guiones vive en el menú (botón de la cabecera) y en la hoja «Crear».
+    // Solo se ve en pantallas angostas; en las páginas con su propia barra inferior se oculta (holgura.css).
+    const MN = [['./', 'Inicio', 'home', 'inicio'], ['cotizador.html', 'Cotizar', 'cotizar'], null, ['cuenta-de-cobro.html', 'Cobros', 'cobro'],
+      ['finanzas.html', 'Finanzas', 'finanzas']];
     const mnav = document.createElement('div');
     mnav.className = 'mnav';
-    mnav.innerHTML = `<nav class="mnav-pill" aria-label="Herramientas">${MN.map(([href, label, ic, key]) => {
+    mnav.innerHTML = `<nav class="mnav-pill" aria-label="Herramientas">${MN.map(it => {
+      if (!it) return `<button type="button" class="mnav-add" aria-label="Crear">${svg(I.plus, 'mnav-ico')}</button>`;
+      const [href, label, ic, key] = it;
       const on = here === (key || href);
       return `<a href="${href}" class="mnav-i${on ? ' on' : ''}"${on ? ' aria-current="page"' : ''} aria-label="${label}">${svg(I[ic], 'mnav-ico')}<span>${label}</span></a>`;
-    }).join('')}</nav><button type="button" class="mnav-fab" aria-label="Abrir menú">${svg('<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>', 'mnav-ico')}</button>`;
-    mnav.querySelector('.mnav-fab').addEventListener('click', () => openMobile(true));
+    }).join('')}</nav>`;
+    mnav.querySelector('.mnav-add').addEventListener('click', () => crear(true));
     document.body.append(mnav);
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') openMobile(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { openMobile(false); crear(false); } });
+  }
+
+  // ---- Hoja «Crear» (el «+» de la barra móvil). Cada página puede atender una opción sin recargar
+  // registrando window.BGCrear = { pago: fn, gasto: fn, … }; si no, la opción lleva a la herramienta.
+  const CREAR = [
+    ['cotizacion', 'cotizador.html', 'Cotización de campaña', 'Propuesta comercial en PDF 16:9', 'cotizar', 'var(--purple)'],
+    ['cobro', 'cuenta-de-cobro.html', 'Cuenta de cobro', 'Carta o A4, lista para firmar', 'cobro', 'var(--orange)'],
+    ['pago', 'finanzas.html?tab=pagos&nuevo=pago', 'Registrar un pago', 'Lo que entra de un cliente', 'finanzas', 'var(--green)'],
+    ['gasto', 'finanzas.html?tab=gastos&nuevo=gasto', 'Registrar un gasto', 'Recursos, servicios o préstamos', 'gasto', 'var(--gray)'],
+    ['cliente', 'finanzas.html?tab=clientes&nuevo=cliente', 'Nuevo cliente', 'Al tablero, como prospecto', 'crm', 'var(--blue)'],
+    ['guion', 'guiones.html', 'Guion de rodaje', 'Checklist técnico por ubicación', 'guiones', 'var(--pink)']
+  ];
+  let crearEl = null;
+  function crear(open) {
+    if (open && !crearEl) {
+      const scrim = document.createElement('div'); scrim.className = 'crear-scrim'; scrim.addEventListener('click', () => crear(false));
+      crearEl = document.createElement('div');
+      crearEl.className = 'crear'; crearEl.setAttribute('role', 'dialog'); crearEl.setAttribute('aria-modal', 'true'); crearEl.setAttribute('aria-label', 'Crear');
+      crearEl.innerHTML = `<div class="crear-grab" aria-hidden="true"></div><div class="crear-h"><b>Crear</b><button type="button" class="crear-x" aria-label="Cerrar">${svg('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div>` +
+        CREAR.map(([k, href, t, d, ic, c]) => `<a class="crear-i" href="${href}" data-k="${k}"><i class="tile" style="--c:${c}">${svg(I[ic])}</i><span><b>${t}</b><small>${d}</small></span></a>`).join('');
+      crearEl.querySelector('.crear-x').addEventListener('click', () => crear(false));
+      crearEl.querySelectorAll('.crear-i').forEach(a => a.addEventListener('click', e => {
+        const fn = window.BGCrear && window.BGCrear[a.dataset.k];
+        if (typeof fn === 'function') { e.preventDefault(); crear(false); fn(); }
+      }));
+      document.body.append(scrim, crearEl);
+      crearEl.getBoundingClientRect();
+    }
+    if (!crearEl) return;
+    root.classList.toggle('crear-open', !!open);
+    if (open) setTimeout(() => { const f = crearEl.querySelector('.crear-i'); if (f) f.focus(); }, 60);
   }
   // ---- Cuenta de la sesión única (cookie sb-<proyecto>-auth-token, ver sesion.js). Igual que el pie del CRM.
   const COOKIE = 'sb-diwpxgrouvjyadtqjhpq-auth-token';
@@ -148,7 +184,7 @@
     box.querySelector('.sb-mail').textContent = email;
     box.querySelector('.sb-out').addEventListener('click', salir);
   }
-  window.BGBarra = { cuenta: renderUser };   // las herramientas la llaman al entrar o salir
+  window.BGBarra = { cuenta: renderUser, crear: v => crear(v !== false) };   // las herramientas la llaman al entrar o salir
 
   function start() { build(); renderUser(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

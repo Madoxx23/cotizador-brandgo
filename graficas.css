@@ -1,3 +1,5 @@
+/* Capa «viejo»: todo lo anterior a la línea gráfica v2 vive en esta capa. holgura.css va sin capa y manda sobre ella. */
+@layer viejo {
 /* Gráficas — Brandgo (graficas.js)
    Estilos de dos componentes de Bencho (MIT · bencho.dev/licence): «Stacked bars» y «Context meter».
    Los comentarios en inglés son los originales; los que están en español son de la adaptación.
@@ -451,3 +453,5 @@ html:root[data-theme="dark"] .ctx-act[data-quiet] {
 
 /* Finanzas · Resumen: la tarjeta de tendencia va a todo el ancho, entre las cifras y la cuadrícula */
 .fin-trend { margin-top: 14px; }
+
+}

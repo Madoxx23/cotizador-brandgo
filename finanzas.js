@@ -316,6 +316,13 @@
     const qTab = new URLSearchParams(location.search).get('tab');
     if (qTab && TABS.some(t => t[0] === qTab)) S.tab = qTab;
     await refresh();
+    // «Crear» desde la barra móvil de otra página: finanzas.html?nuevo=pago|gasto|cliente
+    const nuevo = new URLSearchParams(location.search).get('nuevo');
+    if (nuevo && window.BGCrear && window.BGCrear[nuevo]) {
+      const q = new URLSearchParams(location.search); q.delete('nuevo');
+      history.replaceState(null, '', location.pathname + '?' + q.toString().replace(/=(&|$)/g, '$1'));
+      window.BGCrear[nuevo]();
+    }
     const cot = takeCotizacion();
     if (cot) openImport(cot);
     // «Registrar pago» desde la ficha de un cliente
@@ -407,6 +414,20 @@
     render();
   }
 
+  // Pestañas. En el celular son la barra blanca inferior y llevan el «+» de brillo azul en el centro (abre «Crear»).
+  function tabButtons() {
+    const out = TABS.map(([k, ab, lb]) => h('button', { type: 'button', class: S.tab === k ? 'on' : '', 'aria-current': S.tab === k ? 'page' : null, 'aria-label': lb, onclick: () => { S.tab = k; syncTabUrl(); render(); } }, icon(k), h('span', null, lb)));
+    out.splice(3, 0, h('button', { type: 'button', class: 'fin-tab-add', 'aria-label': 'Crear', onclick: () => window.BGBarra && window.BGBarra.crear(true) }));
+    out[3].innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+    return out;
+  }
+  // Lo que el «+» de la barra puede hacer aquí mismo, sin recargar
+  window.BGCrear = {
+    pago: () => openPago(),
+    gasto: () => openGasto(),
+    cliente: () => { S.tab = 'clientes'; syncTabUrl(); render(); if (window.BGClientes && window.BGClientes.nuevo) window.BGClientes.nuevo(); }
+  };
+
   function render(anim) {
     if (!S.user) return;
     S.anim = anim !== false && !reduceMotion;
@@ -422,7 +443,7 @@
           h('button', { type: 'button', class: 'btn tint fin-qa2', style: { '--c': 'var(--p-violeta)', '--c-bg': 'var(--p-violeta-bg)', '--c-bd': 'var(--p-violeta-bd)' }, onclick: () => openGasto() }, icon('gastar'), 'Registrar gasto'),
           h('button', { type: 'button', class: 'btn tint fin-qa2', style: { '--c': 'var(--p-verde)', '--c-bg': 'var(--p-verde-bg)', '--c-bd': 'var(--p-verde-bd)' }, onclick: () => openNomina() }, icon('nominaPago'), 'Pagar nómina'))),
       h('div', { class: 'fin-bar' },
-        h('nav', { class: 'fin-tabs', 'aria-label': 'Secciones' }, TABS.map(([k, ab, lb]) => h('button', { type: 'button', class: S.tab === k ? 'on' : '', 'aria-current': S.tab === k ? 'page' : null, onclick: () => { S.tab = k; syncTabUrl(); render(); } }, icon(k), h('span', null, lb)))),
+        h('nav', { class: 'fin-tabs', 'aria-label': 'Secciones' }, tabButtons()),
         h('div', { class: 'fin-month' },
           h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Mes anterior', onclick: () => { S.mes = addMonths(S.mes, -1); refresh(); } }, '‹'),
           monthInput,
@@ -597,6 +618,47 @@
     return out;
   }
 
+  /* ---------------- Superficies destacadas del Resumen (línea gráfica v2, §7.10) ----------------
+     Carpeta azul = el saldo del mes y la meta. Aurora = el mes contado en una frase, con las cifras resaltadas. */
+  function carpetaSaldo(t, tp, has, meta, ml) {
+    const mesNombre = ml.split(' ')[0];
+    const pct = meta ? Math.round(t.facturado / meta * 100) : (t.facturado ? Math.round(t.recibido / t.facturado * 100) : 0);
+    return h('div', { class: 'folder' },
+      h('i', { class: 'fd-back b1', 'aria-hidden': 'true' }), h('i', { class: 'fd-back b2', 'aria-hidden': 'true' }),
+      h('span', { class: 'fd-tab' }, mesNombre),
+      h('div', { class: 'fd-front' },
+        h('div', { class: 'fd-t' }, 'Saldo neto del mes', tp && has ? delta(t.saldo, tp.saldo) : null),
+        h('div', { class: 'fd-big' }, counted(t.saldo), h('small', null, 'COP')),
+        h('div', { class: 'fd-ctx' }, h('span', null, 'Facturado ' + money(t.facturado)), h('span', null, 'Salidas ' + money(t.nomina + t.gastos))),
+        h('div', { class: 'fd-bar', role: 'img', 'aria-label': pct + '%' }, growBar(pct)),
+        h('p', { class: 'fd-desc' }, meta
+          ? `${pct}% de la meta de ${money(meta)}.` + (t.facturado >= meta ? ' Meta cumplida.' : ` Faltan ${money(meta - t.facturado)} por facturar.`)
+          : `Ya se recibió el ${pct}% de lo facturado.`),
+        meta ? null : h('div', { class: 'fd-act' }, h('button', { type: 'button', class: 'btn small', onclick: () => openMeta(S.mes) }, '+ Definir meta de facturación'))));
+  }
+  function auroraMes(t, meta, ml) {
+    const hl = (txt, hue) => h('span', { class: 'hl h-' + hue }, txt);
+    const b = txt => h('b', null, txt);
+    const mesNombre = ml.split(' ')[0].toLowerCase();
+    const enCurso = S.mes.slice(0, 7) === new Date().toISOString().slice(0, 7);
+    const pend = S.pagos.filter(p => estado(p) !== 'pagado').sort((a, c) => (Number(c.valor) - pagado(c)) - (Number(a.valor) - pagado(a)));
+    const porCat = Object.entries(CAT_ING).map(([k, c]) => ({ c, v: S.pagos.filter(p => p.categoria === k).reduce((s, p) => s + Number(p.valor), 0) }))
+      .filter(x => x.v > 0).sort((a, c) => c.v - a.v);
+    const pctRec = t.facturado ? Math.round(t.recibido / t.facturado * 100) : 0;
+    const story = [];
+    if (t.facturado) story.push(enCurso ? 'Este mes llevas ' : `En ${mesNombre} se facturaron `, hl(money(t.facturado), 'green'), ` en ${S.pagos.length} ${S.pagos.length === 1 ? 'cobro' : 'cobros'}, y ya entró `, b(money(t.recibido)), ` (${pctRec}%). `);
+    else story.push('Todavía no hay cobros facturados este mes. ');
+    if (pend.length) story.push('Falta cobrar ', hl(money(t.porCobrar), 'yellow'), ` a ${pend.length} ${pend.length === 1 ? 'cliente' : 'clientes'}; el saldo más grande es de `, b(clienteDe(pend[0]).nombre), '. ');
+    else if (t.facturado) story.push('Todos los clientes están ', hl('al día', 'green'), '. ');
+    if (t.nomina + t.gastos) story.push('Salieron ', hl(money(t.nomina + t.gastos), 'gray'), ' entre nómina y gastos.');
+    if (meta) story.push(' Vas en el ', hl(Math.round(t.facturado / meta * 100) + '% de la meta', 'blue'), '.');
+    return h('section', { class: 'aurora', 'aria-label': 'Resumen del mes' },
+      h('div', { class: 'au-date' }, 'Resumen de ' + ml.toLowerCase()),
+      h('h3', { class: 'au-t' }, 'Así va ' + mesNombre, enCurso ? h('i', { class: 'au-live', title: 'Mes en curso', 'aria-hidden': 'true' }) : null),
+      h('p', { class: 'au-story' }, ...story),
+      porCat.length ? h('div', { class: 'au-meta' }, porCat.slice(0, 3).map(x => h('span', { style: { '--c': `var(--p-${x.c.color}-solid)` } }, h('i'), x.c.label + ' · ' + money(x.v)))) : null);
+  }
+
   function viewResumen(body) {
     const t = totMes();
     const tp = totPrev();
@@ -618,12 +680,9 @@
       h('div', null, h('h2', { class: 'fin-h2' }, 'Resumen de ' + ml), h('p', { class: 'help' }, 'Saldo neto = facturado − nómina − gastos en recursos. Los préstamos que entran a Brandgo no cuentan como gasto.')),
       h('button', { type: 'button', class: 'btn primary', id: 'pdfBtn', onclick: e => exportResumen(e.currentTarget) }, 'Exportar PDF')));
     const meta = metaDe(S.mes);
-    body.append(h('div', { class: 'fin-hero fin-rise ' + (t.saldo >= 0 ? 'pos' : 'neg') },
-      h('div', null, h('span', { class: 'k' }, 'Saldo neto del mes'), h('div', { class: 'v' }, counted(t.saldo), h('span', null, 'COP')),
-        tp && has ? delta(t.saldo, tp.saldo) : null),
-      meta ? metaMeter({ facturado: t.facturado, meta }, 72)
-        : h('button', { type: 'button', class: 'btn', onclick: () => openMeta(S.mes) }, '+ Definir meta de facturación')));
-    body.append(h('div', { class: 'fin-tiles' }, tiles.map(([k, v, d, s]) => h('div', { class: 'fin-tile fin-rise' }, h('span', { class: 'k' }, k), counted(v), h('small', null, s), d))));
+    body.append(h('div', { class: 'fin-feat fin-rise' }, carpetaSaldo(t, tp, has, meta, ml), auroraMes(t, meta, ml)));
+    const TICO = ['pagos', 'Recibido', 'reloj', 'nomina', 'gastos'];   // baldosa duotono de cada KPI (§7.5)
+    body.append(h('div', { class: 'fin-tiles' }, tiles.map(([k, v, d, s], i) => h('div', { class: 'fin-tile fin-rise' }, h('span', { class: 'k' }, h('i', { class: 'fin-kico', 'aria-hidden': 'true' }, icon(TICO[i])), k), counted(v), h('small', null, s), d))));
     const G = window.BGGraficas;
     if (G) body.append(h('section', { class: 'block fin-rise fin-trend' }, G.stackedBars({
       title: 'Ingresos por mes',
@@ -648,7 +707,7 @@
         caption: alt => alt ? 'Lo que ya se recibió de cada categoría' : 'Valor facturado del mes',
         window: meta,
         fmt: money,
-        kinds: Object.entries(CAT_ING).map(([k, c]) => { const ps = S.pagos.filter(p => p.categoria === k); return { id: k, name: c.label, color: `var(--p-${c.color})`, k: ps.reduce((s, p) => s + Number(p.valor), 0), alt: ps.reduce((s, p) => s + pagado(p), 0) }; }),
+        kinds: Object.entries(CAT_ING).map(([k, c]) => { const ps = S.pagos.filter(p => p.categoria === k); return { id: k, name: c.label, color: `var(--p-${c.color}-solid)`, k: ps.reduce((s, p) => s + Number(p.valor), 0), alt: ps.reduce((s, p) => s + pagado(p), 0) }; }),
         of: (w, alt) => meta ? 'de ' + money(w) + ' de meta' : alt ? 'recibidos de ' + money(w) : 'facturados',
         altNote: 'recibido',
         action: { on: 'Ver recibido', off: 'Ver facturado' }

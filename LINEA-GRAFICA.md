@@ -1,201 +1,241 @@
-# Línea gráfica de la web de Brandgo
+# Línea gráfica de la web de Brandgo · v2
 
-Guía de diseño de las herramientas internas (Brandgo Documentos). Todo lo nuevo que se construya debe seguir estos parámetros.
+Guía de diseño de las herramientas internas (Brandgo Documentos). Desde el **9 de diciembre de 2026** toda la web sigue la **línea gráfica v2** (la de «Holgura»), adaptada a Brandgo. Todo lo nuevo que se construya debe seguir estos parámetros.
 
-**Estética 2026 · «app».** Desde el 5 de diciembre de 2026 el computador usa la misma estética del celular: un lienzo gris claro (`#F4F5F7`) con un tinte suave menta, azul y lavanda arriba, tarjetas blancas sin borde de 20 px con sombra suave, botones en píldora, filtros con la opción activa en negro y mosaicos pastel. Ya no hay marco de «panel flotante»; la barra lateral va directamente sobre el gris. Las reglas viven en `movil.css`: los colores al inicio, el bloque del celular (≤ 700 px) y el bloque «ESTÉTICA APP EN COMPUTADOR» (≥ 701 px).
+> **Qué no cambia:** el logo, los avatares del equipo, los íconos 3D de las herramientas, la marca BRANDGO™ y el sello «Creatividad Sin Permiso». Los **PDF** (cotización 16:9 y cuenta de cobro) conservan su propia línea gráfica: Plus Jakarta Sans, fondo de puntos y tarjetas pastel. `.slide` y `.page` redeclaran sus colores y ninguna regla de `holgura.css` entra en ellos.
 
-> **Qué no cambia:** el logo, los avatares del equipo, los íconos 3D de las herramientas, la marca BRANDGO™ y el sello «Creatividad Sin Permiso». Los **PDF** (cotización 16:9 y cuenta de cobro) conservan su propia línea gráfica: Plus Jakarta Sans, fondo de puntos y tarjetas pastel.
+---
 
-Todo vive en `diseno.css`, que se carga después de `styles.css` en cada página. La capa **«ESTÉTICA 2026»**, al final del archivo, manda sobre todo lo anterior.
+## 0. Dónde vive
+
+| Archivo | Qué es |
+|---|---|
+| `holgura.css` | **La línea gráfica v2.** Va sin capa y se carga la última en las cinco páginas. Manda sobre todo lo demás. |
+| `styles.css`, `diseno.css`, `graficas.css`, `movil.css` | Lo anterior: maquetación, PDF y componentes. Viven dentro de `@layer viejo { … }`, así que **no pelean** con `holgura.css` por especificidad. |
+| `sidebar.js` | Barra lateral, barra de pestañas móvil y hoja «Crear». |
+
+Reglas de trabajo:
+- **Nada de colores sueltos.** Ni hex ni `oklch()` en el JS o en estilos en línea: solo tokens (`var(--blue)`, `var(--p-verde)`…). Las únicas excepciones son los PDF.
+- Lo nuevo se escribe en `holgura.css`. Si un `!important` de la capa vieja estorba, se le quita allá (un `!important` dentro de una capa le gana a uno sin capa).
+- Los tintes se mezclan **`in oklab`**, nunca `in oklch`: con el blanco, `oklch` gira el tono hacia el rosa.
+- Las reglas sobre etiquetas sueltas (`h1`, `a`…) excluyen los PDF con `:not(.slide *, .page *)`.
 
 ---
 
 ## 1. Principios
 
-1. **Marco y panel.** Gris claro afuera (`--shell`) y blanco adentro (`--bg`). El panel tiene 8 px de margen y 16 px de radio.
-2. **Negro para actuar y violeta para señalar.** El botón principal es negro. El violeta marca el foco, la selección, la pestaña activa y el avance.
-3. **El color vive en píldoras y etiquetas pastel.** Nunca va en fondos grandes, y no se usan degradados.
-4. **Bordes finos y sombras casi nulas.** La sombra solo aparece en el hover o en lo que flota (hojas y menús).
-5. **Aire generoso.** Las tarjetas llevan 16–18 px de relleno y las filas de tabla miden 48 px.
+| Principio | En la práctica |
+|---|---|
+| **Lienzo neutro** | Blanco, grises fríos casi imperceptibles y líneas de 1 px. La interfaz se retira; los datos mandan. |
+| **Color con significado** | Estados, categorías y gráficas. Nunca como decoración. |
+| **Luz donde importa** | Un botón con brillo por vista y como máximo dos superficies destacadas (carpeta, aurora o malla). |
+| **Densidad cómoda** | Filas de 44 px, texto base de 14 px y tablas de 13,5 px. |
+| **Móvil de primera** | Barra de pestañas blanca, hojas desde abajo y objetivos de 44 px. |
 
 ---
 
-## 2. Tipografía
+## 2. Tipografía · Inter
 
-- **Fuente:** Geist (Google Fonts), con Inter como respaldo. Usa números tabulares.
-- **Pesos:** 400, 500 y 600.
+Inter variable con eje óptico (`opsz`), desde Google Fonts, con `font-feature-settings: "cv11", "ss01", "ss03"` y `letter-spacing: -0.006em`.
 
-| Uso | Tamaño | Peso | Color |
+| Nivel | Tamaño / interlínea | Peso | Uso |
 |---|---|---|---|
-| Título de Inicio (`.home2-q`) | 28–34 px, −0.04em | 600 | Texto |
-| Título de página (`.q`) | 24–30 px, −0.03em | 600 | Texto |
-| Título de sección (`.fin-h2`) | 22 px | 600 | Texto |
-| Título de tarjeta | 15–17 px | 600 | Texto |
-| Texto normal | 14–14.5 px | 400 | Texto |
-| Rótulo superior (`.eyebrow`, `.tool-k`) | 12–12.5 px, MAYÚSCULAS, +0.06em | 500 | Gris claro |
-| Rótulo de campo y encabezado de tabla | 12.5–13 px | 500 | Gris |
+| Display | 36 / 40 | 600 | — |
+| H1 | 24 / 30 | 600 | Título de página (`.q`, `.fin-title`). En el celular: 28 / 34 · 700 |
+| H2 | 18 / 24 | 600 | Sección (`.fin-h2`), título de hoja |
+| H3 | 15 / 20 | 600 | Título de tarjeta |
+| Cuerpo | 14 / 20 | 400 | Texto base |
+| Small | 13 / 18 | 400–500 | Tablas, barra lateral, metadatos |
+| Caption | 12 / 16 | 500 | Rótulos (`.eyebrow`), encabezados de tabla, ayudas |
 
-**Orden de los textos:** rótulo en mayúsculas gris, luego el título negro y luego la descripción gris.
+- Pesos 400, 500 y 600; el 700 solo en títulos grandes del celular, la cifra de la carpeta y el título de la aurora.
+- Cifras con `tabular-nums`. **Nada de mayúsculas sostenidas** (los rótulos ya no van en mayúsculas).
+- Campos en el celular: 16 px como mínimo.
 
 ---
 
 ## 3. Color
 
-### Neutros
+### 3.1 Neutros
+`--background`, `--foreground`, `--card`, `--popover`, `--muted`, `--muted-foreground`, `--subtle-foreground`, `--accent`, `--border`, `--border-strong`, `--input`, `--ring`, `--sidebar`, `--sidebar-accent`. Grises fríos (tono 265). Los valores claros y oscuros están al inicio de `holgura.css`.
 
-| Token | Claro | Oscuro | Uso |
-|---|---|---|---|
-| `--shell` | `#F3F3F2` | `#08080A` | Marco exterior y barra lateral |
-| `--bg` | `#FFFFFF` | `#121215` | Panel de trabajo |
-| `--paper` | `#FFFFFF` | `#16161A` | Tarjetas, tablas y hojas |
-| `--subtle` | `#FAFAF9` | `#1A1A1E` | Encabezado de tabla, hover y pies |
-| `--track` | `#F2F2F1` | `#202025` | Rieles de controles segmentados y buscadores |
-| `--ink` | `#111113` | `#EDEDEF` | Texto principal |
-| `--ink-2` | `#6A6A70` | `#A0A0A8` | Texto secundario |
-| `--ink-3` | `#A3A3A8` | `#6C6C74` | Metadatos e íconos |
-| `--line` / `--line-2` | `#ECECEA` / `#E1E1DE` | `#24242A` / `#303037` | Bordes |
+### 3.2 Matices
+Cada matiz tiene un **sólido** (`--x`: puntos, gráficas, rellenos) y una **tinta** (`--x-ink`: texto sobre su tinte). El tinte es el sólido al 11 % (13 % en oscuro, `--tint`); en oscuro los chips llevan además un borde tintado (`--edge`).
 
-### Acento
-
-| Token | Claro | Oscuro | Uso |
-|---|---|---|---|
-| `--primary` | `#151517` (negro) | `#EDEDEF` (claro) | Botón principal, día elegido del calendario y avisos |
-| `--brand` | `#7357F6` (violeta) | `#9C87FF` | Foco, casillas, pestaña activa, ítem activo de la barra y progreso |
-| `--brand-soft` | `#F0ECFF` | `#211B3D` | Halo de foco, filas elegidas y avatares de iniciales |
-
-### Paleta pastel
-Se mantiene la paleta de siete colores (`--p-violeta`, `--p-verde`, `--p-azul`, `--p-naranja`, `--p-turquesa`, `--p-amarillo` y `--p-rosa`). Cada uno tiene un texto saturado, un fondo pastel (`-bg`) y un borde (`-bd`). Se usa en estados, etiquetas, botones de color y la jerarquía de valor del cliente (`.val-chip`, con los rangos definidos en `RANGOS` de `finanzas.js`).
-
----
-
-## 4. Medidas
-
-| Elemento | Valor |
+| Matiz | Significado en Brandgo |
 |---|---|
-| Alto de botones y campos | **34 px** (`--h-ctl`) |
-| Radio de tarjetas y tablas | **14 px** (`--r-card`) |
-| Radio del panel de trabajo | 16 px |
-| Radio de hojas | 18 px |
-| Radio de botones y campos | **10 px** |
-| Estados y pasos | Píldora (999 px) |
-| Etiquetas pastel | 6 px |
-| Barra lateral | 240 px |
-| Margen del marco | 8 px (`--gap-frame`) |
-| Filas de tabla | 48 px |
+| `blue` | Marca, foco, selección, acción principal, lo actual en gráficas |
+| `green` | Pagado, ingresos, metas |
+| `yellow` | Pendiente |
+| `orange` | En proceso (pago parcial) |
+| `red` | Problema real: vencido, excedido, borrar |
+| `purple`, `pink`, `teal` | Solo categorías |
+| `gray` | Neutro, gastos, cancelado |
 
-**Sombras:** `--shadow-sm` es casi invisible (tarjetas), `--shadow-md` es para el hover y `--shadow-lg` para hojas y menús.
+### 3.3 Puente con el código viejo
+Los nombres de antes siguen existiendo y apuntan a la paleta nueva: `--ink → --foreground`, `--paper → --card`, `--line → --border`, `--brand → --blue`, etc. La paleta de categorías (`--p-rosa`, `--p-verde`…, la que usan `PALETTES` y `pv()`) queda así: `--p-x` = tinta, `--p-x-bg` = tinte, `--p-x-bd` = tinte fuerte y **`--p-x-solid` = sólido** (úsalo en gráficas y puntos).
 
 ---
 
-## 5. Componentes
+## 4. Luz: brillo, iris, tinta y superficies destacadas
+
+| Familia | Clase | Dónde |
+|---|---|---|
+| **Brillo** | `.btn.primary` (azul) · `.btn.success` (verde) · `.btn.primary.danger` (rojo) | La acción principal de cada vista; el «+» de la barra móvil |
+| **Iris** | `.gui-ia`, `.iris` | Solo lo que habla con Claude (etiquetar guiones) |
+| **Tinta** | `.ink`, `.btn.ink`; el botón «Entrar» del login | Acción fuerte neutra; la burbuja del Inicio |
+| **Malla** | `.mesh` | Portada del Inicio y pantallas de login |
+| **Aurora** | `.aurora` + `.hl` | «Así va diciembre» en Finanzas → Resumen: el mes contado en una frase con las cifras resaltadas |
+| **Carpeta** | `.folder` (`.h-green` para metas) | «Saldo neto del mes» en Finanzas → Resumen, con la pestaña del mes |
+
+- **Un** botón con brillo por vista; **dos** superficies destacadas como máximo.
+- Carpeta azul = pagos u obligaciones; verde = metas. Nada de carpetas de otros colores.
+- El brillo no cambia en oscuro; la tinta se invierte (píldora blanca).
+
+---
+
+## 5. Superficies, radios y sombras
+
+| Elemento | Radio | Borde | Sombra |
+|---|---|---|---|
+| Botón | píldora (los de icono, círculo) | según variante | según variante |
+| Campo | 8 px (12 px en el celular) | anillo de 1 px `--input` | `--shadow-xs` |
+| Tarjeta | 12 px (16 px en el celular) | anillo de 1 px `--border` | `--shadow-xs` |
+| Menú y popover | 10 px | anillo `--border` | `--shadow-lg` |
+| Hoja (escritorio) | 16 px | anillo `--border` | `--shadow-lg` |
+| Hoja (celular) | 28 px arriba, agarre de 38×5 | — | `--shadow-lg` |
+| Inset de la app | 12 px | anillo `--border` | — |
+| Carpeta / aurora / malla | `6 22 22 22` / 24 / 20 px | — | `--shadow-md` |
+
+Bordes siempre de 1 px (como anillo, `box-shadow: 0 0 0 1px`). El borde separa y la sombra solo insinúa.
+
+---
+
+## 6. Componentes
+
+### Escritorio: barra lateral + inset
+- La barra lateral (240 px) va sobre `--sidebar`. Los ítems miden 30 px, en 14/500 y gris. **El activo** es una tarjeta blanca con anillo y el ícono azul.
+- El contenido vive en un **inset** blanco de radio 12 a 8 px del borde (`body::after` dibuja el marco).
+- La cabecera mide 48 px, con línea inferior: migas «Inicio / Herramienta», el dato de contexto en gris y los botones secundarios pequeños a la derecha.
 
 ### Botones (`.btn`)
-| Variante | Aspecto | Cuándo |
-|---|---|---|
-| `.btn` | Blanco con borde suave | Acciones normales |
-| `.btn.primary` | **Negro** con texto blanco | Una sola acción principal por vista |
-| `.btn.tint` + color | Fondo pastel, sin borde, texto de color | Acciones de módulo (Registrar pago, gasto o nómina) |
-| `.btn.ghost` | Sin fondo | Acciones secundarias |
+| Variante | Aspecto |
+|---|---|
+| `.btn` | Secundario: blanco con anillo `--border-strong` |
+| `.btn.primary` | Brillo azul. **Uno por vista** |
+| `.btn.ghost` | Sin fondo, gris |
+| `.btn.tint` | Secundario con el ícono en el color del módulo (Registrar pago, gasto, nómina) |
+| `.btn.danger` | Texto rojo |
+| `.icon-btn` | Círculo secundario |
 
-### Barra superior (`.topbar`)
-Es una barra de **migas de pan** dentro del panel: «Inicio / Nombre de la herramienta», y a la derecha el dato de contexto en gris (cliente, correo o número), separado por una línea vertical. Lleva 56 px de alto y una línea inferior.
+Tamaños: `.small` 28 px · normal 32 px · `.huge` 40 px (48 px en el celular).
 
-### Pestañas (`.fin-tabs`)
-Llevan texto con un ícono y **subrayado violeta de 2 px** sobre la línea inferior de la barra. Las inactivas van en gris, sin fondo. Los contadores van en una píldora gris.
-
-### Filtros y vistas (`.seg`, interruptor de tema)
-Van en un **riel gris** (`--track`) de radio 12 px. La opción activa es una píldora blanca con sombra suave.
-
-### Pasos del asistente (`.step-pill`)
-Son píldoras blancas con un número en un círculo. El paso activo lleva borde negro y los terminados un círculo negro con check.
+La base de `.btn` está escrita con `:where()`: cualquier variante le gana.
 
 ### Estados (`.fin-st`)
-Son **píldoras pastel** con un punto de color: verde para Pagado, amarillo para En proceso y rosa para Pendiente. Si el estado se puede cambiar, se usa la misma píldora como desplegable (`.st-sel`).
+Píldora de 22 px con punto, tinte del matiz y texto en tinta. Pagado → verde · En proceso → naranja · Pendiente → amarillo. Los puntos de `controles.js` usan el mismo mapa.
 
-### Etiquetas (`.fin-chip`, `.chip`, `.val-chip`)
-Miden 24 px, con radio de 6 px, fondo pastel y texto saturado.
+### Etiquetas (`.fin-chip`, `.chip`, `.val-chip`, `.cli-ktag`, `.fsel-tag`)
+24 px, radio 7, con el tinte del matiz y el texto en tinta; en oscuro llevan un borde tintado.
+
+### Contador (`.cnt`)
+Píldora neutra con el número dentro de una burbuja tintada. Nunca un relleno sólido. En las pestañas de Finanzas el contador es la burbuja azul.
+
+### Tarjetas de dato (KPI, `.fin-tile`)
+Llevan una baldosa duotono de 22 px con el ícono, el rótulo de 13 px en gris, la cifra de 22/600 y la variación en verde o rojo. Matices: Facturado verde, Recibido azul, Por cobrar amarillo, Nómina violeta y Gastos gris.
 
 ### Tablas (`.fin-table`)
-- Van en un contenedor blanco con borde de 1 px y radio de 14 px.
-- El encabezado tiene fondo `--subtle`, texto gris de 12.5 px e ícono gris.
-- Las filas miden 48 px, sin líneas verticales; solo llevan separadores horizontales.
-- La casilla marcada es violeta y la fila elegida va en `--brand-soft`.
+- El encabezado mide 34 px, con fondo `--muted` y texto de 12/500 en gris.
+- Las filas miden 44 px; el hover es `--muted` al 60 % y la fila elegida va en azul al 6 %.
+- El pie lleva fondo `--muted` y peso 500.
+- En el celular, cada fila es una tarjeta de 16 px.
 
-### Tarjetas de dato (`.fin-tile`, `.fin-hero`, `.gui-stat`)
-Llevan el rótulo gris arriba y la cifra grande en peso 600 con interletrado negativo.
+### Formularios
+- **Rótulo arriba** (13/500), luego el campo y una ayuda gris debajo (`.fhelp`, 12 px).
+- El foco es un anillo azul con un halo del 18 %.
+- Elección única de hasta 4 opciones: control segmentado. De 5 o más: etiquetas de categoría.
+- La selección múltiple va en `.fsel-tags`. El prefijo y el sufijo van dentro del campo (`$ … COP`).
 
-### Tarjetas de herramienta (Inicio)
-Tienen un ícono 3D en un cuadro gris de 42 px, un rótulo en mayúsculas, un título y una descripción. El pie va separado por una línea, con un texto gris a la izquierda y el enlace «Acción ›» a la derecha.
+### Control segmentado (`.seg`, pestañas de Finanzas, interruptor de tema)
+Pista `--muted` con anillo y radio 10; la opción elegida es blanca, con anillo y `--shadow-sm`.
 
-### Hojas, menús y avisos
-- **Hojas:** radio de 18 px, sombra grande, pie en `--subtle` y fondo detrás oscurecido con un desenfoque leve.
-- **Menús y calendario:** tarjeta de 12 px de radio con opciones de 32 px. El día elegido va en negro.
-- **Avisos (toast):** fondo negro con texto blanco y radio de 12 px.
+### Casilla (`.fin-check`)
+16 px, radio 5; marcada, lleva un degradado azul sutil.
 
-### Barra lateral (`sidebar.js`)
-- Mide 240 px, va sobre el gris del marco y no lleva línea divisoria.
-- Arriba va el **selector de espacio**: logo de 34 px en un cuadro blanco, «Brandgo» y debajo «Documentos del equipo».
-- Los ítems miden 36 px y van en gris. **El activo** es una tarjeta blanca con sombra, con ícono violeta y una barrita violeta de 3 px en el borde izquierdo.
-- Abajo van el interruptor de tema y la **tarjeta de cuenta**, blanca, con las iniciales en un círculo violeta suave y el correo.
-- **Clientes** es una pestaña de Finanzas (`clientes.js`, que Finanzas dibuja con `BGClientes.view`). `clientes.html` y `/crm` solo redirigen a `finanzas.html?tab=clientes`.
-  - Tiene dos vistas, **tablero** (kanban) y lista. En el tablero, la tarjeta se arrastra de columna para cambiar de etapa: con el mouse al moverla y con el dedo al dejarla presionada.
-  - Cada tarjeta muestra los servicios cotizados como etiquetas y tiene un botón de notas que las abre dentro de la tarjeta para leerlas o agregar una.
-  - Las etapas son prospecto → propuesta → por cerrar → cerrado (activo), más pausado y perdido.
-  - Mientras está en el embudo, «valor» es el valor aproximado. «Generar cuenta de cobro» lleva a Cuentas de cobro con los servicios elegidos.
+### Menús, hojas y avisos
+- **Menús:** radio 10 y opciones de 32 px; el hover va en `--accent`.
+- **Hojas:** radio 16, con un pie con línea superior y la acción principal con brillo.
+- **Avisos (`.toast`):** vidrio con radio 12. Abajo a la derecha en el computador y arriba al centro en el celular.
 
-### Formularios (orden de la referencia)
-Cada campo sigue el mismo orden: **rótulo arriba** (14 px, tinta, «opcional» en gris), luego el control de 40 px con radio 10 y borde fino, y una **ayuda gris** corta debajo (`.fhelp`). Nunca va el rótulo a la izquierda.
-- **Elección única de hasta 4 opciones:** control segmentado (riel gris, la elegida en blanco).
-- **Elección única de 5 o más:** etiquetas.
-- **Selección múltiple:** etiquetas dentro de un campo (`.fsel-tags`), con «+ opción» y ✕.
-- **Prefijo y sufijo:** van dentro del mismo campo (`$ … COP`).
-- **Secciones:** título de 15 px con una línea arriba.
+### Vacíos (`.fin-empty`, `.gui-empty`, `.cli-empty`)
+Llevan una baldosa azul de 40 px, un título H3, una frase y un solo botón.
 
-Los estilos están en el bloque «FORMULARIOS» al final de `movil.css`.
+### Inicio
+- **Portada** sobre malla: fecha, equipo, la pregunta «¿Qué necesitas hoy?» como burbuja de tinta con cursor, y la ayuda.
+- Las herramientas son **tarjetas neutras**, con los íconos 3D en baldosas grises. Solo «Empezar cotización» lleva brillo.
 
-### Controles propios
-No se usan los `<select>`, casillas, calendarios ni `confirm()` del navegador. En la web están en `controles.js` y en el CRM en `crm/src/components/controls.tsx`.
+### Finanzas → Resumen
+Arriba van la **carpeta** «Saldo neto del mes» (pestaña con el mes, cifra grande, facturado y salidas, barra de la meta) y la **aurora** «Así va {mes}», cuyo texto arma `auroraMes()` con los datos. Debajo siguen los KPI y las gráficas.
 
-### Íconos
-Son de línea, de 15–18 px y trazo 1.6, en gris. Toman violeta cuando están activos y el color de su botón dentro de un botón de color.
+### Clientes (tablero)
+- Las columnas son grises con anillo; el punto de color de la etapa está en el título.
+- Las tarjetas son blancas, de radio 10.
+- Al arrastrar sobre una columna aparece un anillo azul.
 
 ### Gráficas (`graficas.js` + `graficas.css`)
-Hay dos componentes de Bencho (MIT · bencho.dev/licence), pasados a JS sin React:
-- **`stackedBars`** se usa en *Finanzas → Resumen → Ingresos por mes*.
-  - Hay una barra por mes, apilada por categoría de ingreso, y bajo la línea van las salidas.
-  - Al pasar el dedo o el mouse aparecen un anillo y un tooltip que siguen a la barra.
-  - Con el mouse, un clic abre ese mes.
-- **`contextMeter`** (estilo barra) se usa en *Ingresos por categoría*.
-  - La ventana es la meta del mes; si no hay meta, es lo facturado.
-  - «Ver recibido» encoge cada categoría a lo que ya se cobró.
+Las barras apiladas usan los sólidos de cada categoría y rojo solo para lo que sale. El medidor de categorías usa `--p-x-solid`. El tooltip es un popover.
 
-Los colores salen de las categorías de Finanzas (`--p-*`) y las salidas usan `--danger`. Los tokens de Bencho se traducen a los del proyecto en la raíz de cada componente.
+### Login
+La tarjeta va sobre malla y el botón «Entrar» es de **tinta**.
 
 ---
 
-## 6. Movimiento
-- Las transiciones duran 150–200 ms con `cubic-bezier(.2,.8,.2,1)`.
-- En el hover sube un poco la sombra o se aclara el fondo. La flecha «›» de las tarjetas se mueve 3 px.
-- Se respeta `prefers-reduced-motion`.
-- Solo se animan `opacity` y `transform`. Nada de `filter: blur` en entradas de tarjetas, ni `width`/`height`/`bottom` (recalculan la página en cada cuadro y la animación se traba). Las barras crecen con `scaleX`/`scaleY` y lo que se arrastra se mueve con `translate3d`.
+## 7. Celular (≤ 700 px)
 
-## 7. Celular (versión app)
-Por debajo de 900 px el marco desaparece y la barra lateral es un cajón. **Por debajo de 700 px manda `movil.css`**, que se carga después de `diseno.css` en las cinco páginas y convierte la web en una app.
+- **Barra de pestañas blanca** (`.mnav`, en `sidebar.js`):
+  - Flota a 12 px de los bordes, mide 66 px y es una píldora de vidrio blanco.
+  - Lleva **solo íconos** de 24 px: Inicio · Cotizar · **+** · Cobros · Finanzas.
+  - La activa va en `--foreground` con un punto azul de 4 px.
+  - Guiones vive en el menú (botón de la cabecera) y en «Crear».
+- **«+»**:
+  - Es una píldora de 54×46 con brillo azul que abre la hoja **Crear**: cotización, cuenta de cobro, pago, gasto, cliente y guion.
+  - Cada página puede atender una opción sin recargar con `window.BGCrear = { pago, gasto, cliente… }`; si no, la opción lleva a `finanzas.html?nuevo=…`.
+- **Finanzas:** las pestañas son la barra blanca, también con el «+» en el centro.
+- **Asistentes:** abajo flota una píldora de vidrio con «‹», «Paso X de Y» y «Siguiente» con brillo.
+- **Cabecera:** botón atrás de 36 px y radio 12, título de 17/600 con el contexto debajo, y acciones de 36 px.
+- **Hojas** desde abajo, con radio 28 y agarre. El botón principal mide 48 px.
+- Los objetivos táctiles miden 44 px y los campos 48 px, con texto de 16 px.
 
-- **Fondo y tarjetas:** fondo gris claro (`#F4F5F7`) con un leve degradado menta, azul y lavanda arriba (`--m-tint`). Las tarjetas son blancas, sin borde, con radio de 20 px (`--r-m`) y sombra suave (`--m-shadow`).
-- **Barra superior:** transparente y desenfocada. A la izquierda va un botón redondo blanco con «‹» que vuelve al Inicio, y luego el título con el dato de contexto debajo. A la derecha van los botones en píldora blanca y el botón redondo del menú.
-- **Navegación inferior (`.mnav`, en `sidebar.js`):** una píldora blanca flotante con Inicio, Cotizar, Cobros, Finanzas y Guiones (el activo va en violeta suave), más un botón negro redondo de 62 px que abre el menú completo. Se oculta en las páginas que tienen su propia barra inferior (el asistente y Finanzas).
-- **Asistentes (cotización y cuenta de cobro):** los pasos se deslizan en horizontal y el activo es una píldora negra. Abajo flota una píldora con «‹» redondo, «Paso X de Y» y «Siguiente →» en negro.
-- **Inicio:** las herramientas son mosaicos pastel en dos columnas (el color sale de `--c` y `--c-bg`); el CRM ocupa todo el ancho.
-- **Finanzas:** los tres accesos rápidos son mosaicos pastel. Las pestañas van en una barra flotante inferior. Cada fila de tabla es una tarjeta, con sus acciones en una sola fila de píldoras grises que se desliza y el «✕» redondo al final. Las hojas suben desde abajo con una agarradera.
-- **Controles:** los campos miden 46 px y los botones 44 px; el principal es una píldora negra. Los filtros, categorías y leyendas se deslizan en una sola línea.
-- Los campos llevan texto de 16 px para que iOS no haga zoom.
+---
 
-## 8. Lista de revisión para algo nuevo
-- [ ] ¿Usa los tokens de `diseno.css` y ningún color suelto?
-- [ ] ¿Hay un solo botón negro principal por vista?
-- [ ] ¿Tarjetas de 14 px, controles de 10 px y estados en píldora?
-- [ ] ¿El violeta solo marca foco, selección o avance?
-- [ ] ¿Textos en el orden rótulo en mayúsculas → título → descripción?
-- [ ] ¿Se ve bien en claro, en oscuro y en el celular?
-- [ ] ¿Los PDF siguen con su línea gráfica original?
+## 8. Movimiento
+
+- Las transiciones duran 150 ms con `cubic-bezier(0.22, 1, 0.36, 1)`. **Nunca `transition: all`.**
+- Al pulsar un botón: `translateY(.5px) scale(.985)`.
+- Solo se animan `opacity` y `transform`: nada de `filter: blur` en entradas ni de `width`/`height`. Las barras crecen con `scaleX`/`scaleY` y lo que se arrastra se mueve con `translate3d`.
+- Se respetan `prefers-reduced-motion` y `prefers-reduced-transparency` (el vidrio pasa a tarjeta).
+
+---
+
+## 9. Lista de revisión para algo nuevo
+
+- [ ] ¿Usa los tokens y ningún color suelto?
+- [ ] ¿Un solo botón con brillo y como máximo dos superficies destacadas?
+- [ ] ¿Botones en píldora, tarjetas de 12 px con anillo y estados en píldora con punto?
+- [ ] ¿Los gastos normales sin rojo y los ingresos en verde?
+- [ ] ¿Cifras con `tabular-nums`?
+- [ ] ¿Se ve bien en claro, en oscuro y a 375 px, sin desbordes horizontales?
+- [ ] ¿Los PDF siguen con su línea gráfica?
+
+---
+
+## Decisiones (casos que la guía v2 no cubría)
+
+- **Nombre:** la guía habla de «Holgura»; aquí la marca sigue siendo Brandgo. El **iris** («habla con Holgura») se usa para lo único que habla con una IA: «Etiquetar con Claude» en Guiones.
+- **Turquesa:** la paleta de categorías de Brandgo tiene un séptimo color que la guía no trae. Se creó `--teal` / `--teal-ink` con el mismo cálculo que los otros matices.
+- **«En proceso»:** es un pago parcial, así que se le asignó el naranja («Parcial» en la guía). «Pendiente» pasó de rosa a amarillo.
+- **Módulos de color** (Registrar pago, gasto, nómina): la guía no tiene botones de color. Son secundarios con el ícono en una baldosa duotono del matiz.
+- **Barra móvil:** la guía pide 5 posiciones. Quedaron Inicio · Cotizar · + · Cobros · Finanzas, y Guiones se movió al menú y a «Crear» (como «Historial» en la guía).
+- **Carpeta en Resumen:** «Próximo pago» no existe en Brandgo; lo más importante del mes es el saldo neto, así que la carpeta azul lo muestra con la meta.
+- **Pasos del asistente:** el paso activo es una píldora con tinte azul y el número en el degradado azul; los terminados llevan el número en verde.
+- **PDF:** conservan la línea gráfica anterior (Plus Jakarta Sans y tarjetas pastel). Si se quiere llevarlos también a la v2, es un cambio aparte.

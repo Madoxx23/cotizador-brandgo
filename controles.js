@@ -12,7 +12,7 @@
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const MES_C = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   const DIAS = ['LU', 'MA', 'MI', 'JU', 'VI', 'SÁ', 'DO'];
-  const DOTS = { pagado: '#22C55E', pendiente: '#EF4444', proceso: '#EAB308' };
+  const DOTS = { pagado: 'var(--green)', pendiente: 'var(--yellow)', proceso: 'var(--orange)' };   // mismo mapa que los estados (holgura.css)
   const ICO = {
     check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg>',
