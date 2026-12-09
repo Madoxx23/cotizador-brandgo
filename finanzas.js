@@ -438,6 +438,10 @@
     if (!['pagos', 'gastos'].includes(S.tab)) drawBulk();
     app.innerHTML = '';
     const monthInput = h('input', { type: 'month', class: 'field', id: 'fin-mes', value: S.mes.slice(0, 7), 'aria-label': 'Mes', onchange: e => { if (e.target.value) { S.mes = e.target.value + '-01'; refresh(); } } });
+    // Celular, primera pantalla (Meses): mes, balance y progreso arriba; luego los tres botones (se oculta en computador)
+    const mhero = S.tab === 'meses' ? finMHero() : null;
+    app.classList.toggle('fin-has-mhero', !!mhero);
+    if (mhero) app.append(mhero);
     app.append(
       h('div', { class: 'fin-head' },
         h('div', null, h('p', { class: 'eyebrow' }, 'Finanzas Brandgo'), h('h1', { class: 'q fin-title' }, '¿Qué vas a registrar hoy?')),
@@ -457,8 +461,25 @@
     // Escalonar la entrada de cada bloque y animar cifras y medidores
     let i = 0;
     body.querySelectorAll('.fin-rise').forEach(el => el.style.setProperty('--i', i++));
-    body.querySelectorAll('[data-count]').forEach(el => countUp(el, Number(el.dataset.count), el.dataset.prefix || ''));
-    requestAnimationFrame(() => requestAnimationFrame(() => body.querySelectorAll('[data-to]').forEach(el => { el.style[el.dataset.prop || 'width'] = el.dataset.to; })));
+    app.querySelectorAll('[data-count]').forEach(el => countUp(el, Number(el.dataset.count), el.dataset.prefix || ''));
+    requestAnimationFrame(() => requestAnimationFrame(() => app.querySelectorAll('[data-to]').forEach(el => { el.style[el.dataset.prop || 'width'] = el.dataset.to; })));
+  }
+
+  function finMHero() {
+    const t = totMes(), meta = metaDe(S.mes);
+    const pct = meta ? Math.round(t.facturado / meta * 100) : (t.facturado ? Math.round(t.recibido / t.facturado * 100) : 0);
+    const mover = n => { S.mes = addMonths(S.mes, n); refresh(); };
+    return h('section', { class: 'fin-mhero', 'aria-label': 'Balance de ' + monthLabel(S.mes) },
+      h('div', { class: 'mh-mes' },
+        h('button', { type: 'button', 'aria-label': 'Mes anterior', onclick: () => mover(-1) }, '‹'),
+        h('span', null, monthLabel(S.mes)),
+        h('button', { type: 'button', 'aria-label': 'Mes siguiente', onclick: () => mover(1) }, '›')),
+      h('div', { class: 'mh-lbl' }, 'Balance actual'),
+      h('div', { class: 'mh-big' }, counted(t.saldo), h('small', null, 'COP')),
+      h('div', { class: 'mh-bar', role: 'img', 'aria-label': 'Progreso ' + pct + '%' }, growBar(Math.min(100, pct))),
+      h('div', { class: 'mh-meta' },
+        h('span', null, meta ? 'Meta ' + money(meta) : 'Recibido ' + money(t.recibido)),
+        h('b', null, pct + '%')));
   }
 
   /* ---------------- Animaciones ---------------- */

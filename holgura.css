@@ -1156,3 +1156,48 @@ html.crear-open .crear-scrim { opacity: 1; pointer-events: auto; }
   .fin-table thead th, .fin-table td { padding-left: 6px; padding-right: 6px; }
   .fin-table th:first-child, .fin-table td:first-child { padding-left: 12px; }
 }
+
+/* ═══════════════════════ 21. Barra lateral flotante (referencia «shell»): todo vive en un marco redondeado ═══════════════════════ */
+@media (min-width: 900px) {
+  html.has-sb { background: var(--background); }
+  /* Marco exterior: anillo de 1 px y el borde de la ventana en el color de la página */
+  html.has-sb::after {
+    content: ""; position: fixed; z-index: 40; pointer-events: none; inset: var(--gap-frame); border-radius: 16px;
+    box-shadow: 0 0 0 1px var(--border), 0 0 0 calc(var(--gap-frame) + 2px) var(--background);
+  }
+  html.has-sb .sb { top: var(--gap-frame); bottom: var(--gap-frame); left: var(--gap-frame); width: calc(var(--sb-w) - var(--gap-frame)); border-radius: 16px 0 0 16px; }
+  html.has-sb body { padding-right: calc(var(--gap-frame) * 2); }
+  html.has-sb body::after { top: calc(var(--gap-frame) * 2); right: calc(var(--gap-frame) * 2); bottom: calc(var(--gap-frame) * 2); }
+  html.has-sb.sb-closed body::after { left: calc(var(--gap-frame) * 2); }
+  html.has-sb.sb-closed body { padding-left: calc(var(--gap-frame) * 2); }
+  html.has-sb .topbar { top: calc(var(--gap-frame) * 2); margin-top: calc(var(--gap-frame) * 2); }
+}
+/* Marca: cuadro azul en degradé con el logo, como el de la referencia */
+.sb-mark { background: var(--gradient-primary); box-shadow: inset 0 1px 0 oklch(1 0 0 / .3), 0 0 0 1px var(--primary-edge); }
+.sb-item:focus:not(:focus-visible) { background: transparent; }
+.sb-item.on:focus:not(:focus-visible) { background: var(--card); }
+
+/* ═══════════════════════ 22. Finanzas en celular: portada con balance y los tres botones ═══════════════════════ */
+.fin-mhero { display: none; }
+@media (max-width: 700px) {
+  .fin-mhero { display: block; position: relative; overflow: hidden; margin: 4px 0 18px; padding: 16px 18px 18px; border-radius: 20px; color: #fff;
+    background: var(--gradient-primary); box-shadow: inset 0 1px 0 oklch(1 0 0 / .25), 0 0 0 1px var(--primary-edge), 0 12px 28px -12px oklch(0.55 0.2 262 / 0.7); }
+  .fin-mhero::after { content: ""; position: absolute; inset: -40% -20% auto auto; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, oklch(1 0 0 / .22), transparent 65%); pointer-events: none; }
+  .mh-mes { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: -4px -6px 10px; }
+  .mh-mes span { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .mh-mes button { width: 36px; height: 36px; border: 0; border-radius: 999px; background: oklch(1 0 0 / .18); color: #fff; font-size: 20px; line-height: 1; cursor: pointer; }
+  .mh-mes button:active { background: oklch(1 0 0 / .3); }
+  .mh-lbl { font-size: 13px; font-weight: 500; opacity: .85; }
+  .mh-big { display: flex; align-items: baseline; gap: 6px; margin: 2px 0 14px; }
+  .mh-big b { font-size: 34px; line-height: 40px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .mh-big small { font-size: 13px; font-weight: 500; opacity: .8; }
+  .mh-bar { height: 6px; border-radius: 999px; background: oklch(1 0 0 / .25); overflow: hidden; }
+  .mh-bar i, .mh-bar > * { display: block; height: 100%; background: #fff; border-radius: inherit; }
+  .mh-meta { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12.5px; opacity: .92; font-variant-numeric: tabular-nums; }
+  /* Con portada: el selector de mes ya está arriba; los botones son lo protagonista */
+  .fin-has-mhero .fin-bar .fin-month { display: none; }
+  .fin-has-mhero .fin-head .eyebrow { display: none; }
+  .fin-has-mhero .fin-head .fin-title { font-size: 20px; line-height: 26px; }
+  .fin-has-mhero .fin-quick .btn.tint, .fin-has-mhero .fin-quick .btn { min-height: 104px; font-size: 14px; font-weight: 600; border-radius: 18px; }
+  .fin-has-mhero .fin-quick .btn .fin-ico, .fin-has-mhero .fin-quick .btn.tint .fin-ico { width: 22px !important; height: 22px !important; padding: 11px; border-radius: 13px; }
+}
