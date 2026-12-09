@@ -450,7 +450,7 @@ body::before { display: none; }
   border: 0; border-radius: 12px; background: var(--card);
   box-shadow: 0 0 0 1px var(--border), var(--shadow-xs);
 }
-.deliv { background: var(--card) !important; }
+.deliv { background: var(--card); }
 .block { padding: 16px 18px; gap: 12px; }
 .panel .block > .block-h { border-bottom: 1px solid var(--border); padding-bottom: 12px; }
 .fin-mcard:hover, .gui-account:hover, .gui-script:hover, .fin-person:hover, .fin-qa:hover, .tool:hover {
@@ -463,6 +463,75 @@ body::before { display: none; }
 .gui-new { background: transparent; border: 1px dashed var(--border-strong); border-radius: 12px; box-shadow: none; }
 .gui-new:hover { background: var(--muted); }
 hr, .sep { border: 0; height: 1px; background: var(--border); }
+
+/* ═══════════════════════ 6b. Una sola tarjeta (§7.4) ═══════════════════════
+   Todas las tarjetas son iguales: radio 12, anillo de 1 px, sombra xs.
+   Cabecera 14 × 16 con título H3 (15/600); cuerpo 0 16 16.
+   Nunca una tarjeta dentro de otra: lo de adentro es panel gris (muted + anillo
+   interior, radio 10) o filas separadas por una línea. */
+.block, .fin-li-wrap, .cli-list { padding: 14px 16px 16px; }
+.block > h3:first-child, .block > .block-h h3, .block h3.stb-title, .block h3.ctx-title, .card-h h3,
+.fin-h3, .cli-list > h3, .gui-card > h3 {
+  margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -0.011em; color: var(--foreground);
+}
+.block > h3:first-child + .fin-cap { margin-top: -8px; }
+.fin-cap, .stb-sub, .ctx-cap { font-size: 12px; line-height: 16px; color: var(--muted-foreground); }
+
+/* Cabecera propia (tarjeta de saldo y las nuevas) */
+.card-h { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.card-h h3 { flex: 1; min-width: 0; }
+.card-b { display: flex; flex-direction: column; gap: 10px; }
+
+/* Restos de la estética «app»: tarjetas de 16–20 px y fondos blancos sueltos */
+.fin-li, .fin-hero, :root[data-theme="dark"] .fin-hero {
+  border-radius: 0; background: transparent; box-shadow: none;
+}
+.money, .mate, .cat-item { border-radius: 10px; }
+.cat-item { background: var(--card); box-shadow: 0 0 0 1px var(--border), var(--shadow-xs); }
+
+/* Listas dentro de tarjeta: filas de 44 px con línea, sin cajas */
+.fin-list { gap: 0; }
+.fin-li { min-height: 44px; padding: 6px 0; border: 0; border-top: 1px solid var(--border); }
+.fin-li:first-child { border-top: 0; }
+
+/* Cajas dentro de tarjeta → panel gris */
+.fin-state, .fin-tm, .fin-alert, .fin-handoff, .fin-team-p,
+:root[data-theme="dark"] .fin-state {
+  background: var(--muted); border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--border);
+}
+.fin-state { padding: 12px 14px; gap: 6px; }
+.fin-state b { font-size: 22px; line-height: 28px; letter-spacing: -0.022em; font-variant-numeric: tabular-nums; }
+.fin-state small { font-size: 12px; color: var(--muted-foreground); }
+
+/* Entregables dentro de un bloque del cotizador → panel gris */
+.block .deliv, :root[data-theme="dark"] .block .deliv {
+  background: var(--muted) !important; border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--border);
+}
+.block .deliv .field, .block .deliv .area { background: var(--card); }
+
+/* Cabecera de bloque con línea de borde a borde (como «Movimientos» en la guía) */
+.block > .block-h, .panel .block > .block-h {
+  margin: -14px -16px 2px; padding: 12px 16px; min-height: 48px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+}
+
+/* Lienzo de firma: panel gris como un campo grande */
+canvas.sig, :root[data-theme="dark"] canvas.sig { border: 0; border-radius: 10px; background: var(--muted); box-shadow: inset 0 0 0 1px var(--border); }
+
+/* Tarjeta de saldo del Resumen (antes carpeta) */
+.sal-card { display: flex; flex-direction: column; gap: 12px; }
+.sal-big { font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+.sal-big small { font-size: 14px; font-weight: 500; color: var(--muted-foreground); margin-left: 6px; letter-spacing: 0; }
+.sal-ctx { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--muted-foreground); }
+.sal-ctx b { color: var(--foreground); font-weight: 500; font-variant-numeric: tabular-nums; }
+.sal-bar { height: 6px; border-radius: 999px; background: var(--muted); box-shadow: inset 0 0 0 1px var(--border); overflow: hidden; }
+.sal-bar i { display: block; height: 100%; border-radius: inherit; background: var(--gradient-primary, var(--blue)); transform-origin: left; }
+.sal-desc { margin: 0; font-size: 13px; line-height: 18px; color: var(--muted-foreground); }
+.sal-act { display: flex; gap: 8px; }
+.fin-feat .sal-card { min-width: 0; }
+.sal-card .card-b { flex: 1; }
+.sal-card .sal-desc { margin-top: auto; padding-top: 4px; }
+.fin-feat .aurora { align-self: stretch; }
 
 /* ═══════════════════════ 7. Formularios (§7.7) ═══════════════════════ */
 .field, .area, .select, .fin-search, .gui-search, .cli-search, .fin-filters .field, .fin-money-f, .qty, .money.small,
@@ -751,16 +820,20 @@ hr, .sep { border: 0; height: 1px; background: var(--border); }
 /* Resumen: carpeta + aurora arriba */
 .fin-feat { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; align-items: stretch; }
 .fin-feat .folder { min-width: 0; }
-.fin-feat .aurora { align-self: end; min-height: 220px; display: flex; flex-direction: column; }
+.fin-feat .aurora { align-self: stretch; min-height: 220px; display: flex; flex-direction: column; }
 .fin-feat .fd-front .fin-meter { background: oklch(1 0 0 / 0.16) !important; box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.25) !important; color: white !important; min-width: 0; margin-top: 12px; }
 .fin-feat .fd-front .fin-meter * { color: white !important; }
 .fin-feat .fd-front .fin-ring .bg { stroke: oklch(1 0 0 / 0.25); }
 .fin-feat .fd-front .fin-ring .fg { stroke: white; }
 @media (max-width: 1100px) { .fin-feat { grid-template-columns: minmax(0, 1fr); } .fin-feat .aurora { min-height: 0; } }
-.fin-li { border-bottom: 1px solid var(--border); }
 .fin-state b { font-weight: 600; }
 /* Gráficas: azul lo actual, categorías con su matiz, rojo solo para lo que sale */
-.stb, .ctx { --fill-on: var(--foreground); --fill-slab: var(--card); --card: var(--card); --font-ui: var(--font); --signal: var(--blue); --pane-edge: var(--border); }
+.stb, .ctx { --fill-on: var(--foreground); --fill-slab: var(--card); --font-ui: var(--font); --signal: var(--blue); --pane-edge: var(--border); }
+.ctx-act, .ctx-act[data-quiet], :root[data-theme="dark"] .ctx-act, :root[data-theme="dark"] .ctx-act[data-quiet] {
+  height: 28px; padding: 0 12px; border: 0; border-radius: 999px; font-size: 13px; font-weight: 500;
+  background: var(--card); color: var(--foreground); box-shadow: 0 0 0 1px var(--border-strong), var(--shadow-xs);
+}
+.ctx-act:hover { background: var(--muted); }
 .stb { --stb-c1: var(--blue); --stb-c2: var(--pink); --stb-c3: var(--orange); --stb-alert: var(--red); }
 
 /* ═══════════════════════ 14. Clientes ═══════════════════════ */
@@ -809,6 +882,26 @@ hr, .sep { border: 0; height: 1px; background: var(--border); }
 .gui-ia > svg { display: none; }
 .gui-sticky { border: 0; border-radius: 12px; background: var(--glass-bg); backdrop-filter: saturate(1.8) blur(18px); -webkit-backdrop-filter: saturate(1.8) blur(18px); box-shadow: 0 0 0 1px var(--glass-line), var(--shadow-md); }
 .gui-link { color: var(--blue-ink); }
+/* Guion: cabecera, cifras y tomas con la escala v2 */
+.gui-kicker { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted-foreground); }
+.gui-hero h1 { font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -0.022em; }
+.gui-stats { gap: 12px; }
+.gui-stat { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 6px; padding: 14px 16px; }
+.gui-stat span { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 400; color: var(--muted-foreground); }
+.gui-stat span::before { content: ""; width: 8px; height: 8px; border-radius: 3px; background: var(--c); flex: none; }
+.gui-stat b { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.022em; color: var(--foreground); }
+.gui-sec-h h3 { font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -0.016em; }
+.gui-sec-h p { font-size: 13px; color: var(--muted-foreground); }
+.gui-card { grid-template-columns: 40px minmax(0, 1fr) 40px; gap: 12px; padding: 14px 16px; border-left-width: 0; }
+.gui-card.done, :root[data-theme="dark"] .gui-card.done { background: var(--card); }
+.gui-card.done .gui-ttl { text-decoration-color: var(--subtle-foreground); }
+.gui-num { width: 40px; height: 40px; border: 0; border-radius: 10px; font-size: 15px; font-weight: 600;
+  background: color-mix(in oklab, var(--ac) 11%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ac) 22%, transparent); }
+.gui-ttl { font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -0.011em; }
+.gui-tag { font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.gui-meta { font-size: 13px; font-weight: 400; color: var(--muted-foreground); }
+.gui-quote { border-radius: 10px; background: var(--muted); box-shadow: inset 0 0 0 1px var(--border); }
+@media (max-width: 700px) { .gui-hero h1 { font-size: 28px; line-height: 34px; font-weight: 700; } }
 
 /* ═══════════════════════ 17. Barra de pestañas móvil y hoja «Crear» ═══════════════════════ */
 .mnav { display: none; }

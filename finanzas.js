@@ -623,18 +623,16 @@
   function carpetaSaldo(t, tp, has, meta, ml) {
     const mesNombre = ml.split(' ')[0];
     const pct = meta ? Math.round(t.facturado / meta * 100) : (t.facturado ? Math.round(t.recibido / t.facturado * 100) : 0);
-    return h('div', { class: 'folder' },
-      h('i', { class: 'fd-back b1', 'aria-hidden': 'true' }), h('i', { class: 'fd-back b2', 'aria-hidden': 'true' }),
-      h('span', { class: 'fd-tab' }, mesNombre),
-      h('div', { class: 'fd-front' },
-        h('div', { class: 'fd-t' }, 'Saldo neto del mes', tp && has ? delta(t.saldo, tp.saldo) : null),
-        h('div', { class: 'fd-big' }, counted(t.saldo), h('small', null, 'COP')),
-        h('div', { class: 'fd-ctx' }, h('span', null, 'Facturado ' + money(t.facturado)), h('span', null, 'Salidas ' + money(t.nomina + t.gastos))),
-        h('div', { class: 'fd-bar', role: 'img', 'aria-label': pct + '%' }, growBar(pct)),
-        h('p', { class: 'fd-desc' }, meta
+    return h('section', { class: 'block sal-card', 'aria-label': 'Saldo neto de ' + mesNombre },
+      h('div', { class: 'card-h' }, h('h3', null, 'Saldo neto del mes'), tp && has ? delta(t.saldo, tp.saldo) : null),
+      h('div', { class: 'card-b' },
+        h('div', { class: 'sal-big' }, counted(t.saldo), h('small', null, 'COP')),
+        h('div', { class: 'sal-ctx' }, h('span', null, 'Facturado ', h('b', null, money(t.facturado))), h('span', null, 'Salidas ', h('b', null, money(t.nomina + t.gastos)))),
+        h('div', { class: 'sal-bar', role: 'img', 'aria-label': pct + '%' }, growBar(pct)),
+        h('p', { class: 'sal-desc' }, meta
           ? `${pct}% de la meta de ${money(meta)}.` + (t.facturado >= meta ? ' Meta cumplida.' : ` Faltan ${money(meta - t.facturado)} por facturar.`)
           : `Ya se recibió el ${pct}% de lo facturado.`),
-        meta ? null : h('div', { class: 'fd-act' }, h('button', { type: 'button', class: 'btn small', onclick: () => openMeta(S.mes) }, '+ Definir meta de facturación'))));
+        meta ? null : h('div', { class: 'sal-act' }, h('button', { type: 'button', class: 'btn small', onclick: () => openMeta(S.mes) }, '+ Definir meta de facturación'))));
   }
   function auroraMes(t, meta, ml) {
     const hl = (txt, hue) => h('span', { class: 'hl h-' + hue }, txt);
@@ -681,7 +679,7 @@
       h('button', { type: 'button', class: 'btn primary', id: 'pdfBtn', onclick: e => exportResumen(e.currentTarget) }, 'Exportar PDF')));
     const meta = metaDe(S.mes);
     body.append(h('div', { class: 'fin-feat fin-rise' }, carpetaSaldo(t, tp, has, meta, ml), auroraMes(t, meta, ml)));
-    const TICO = ['pagos', 'Recibido', 'reloj', 'nomina', 'gastos'];   // baldosa duotono de cada KPI (§7.5)
+    const TICO = ['pagos', 'cobrar', 'reloj', 'nomina', 'gastos'];   // baldosa duotono de cada KPI (§7.5)
     body.append(h('div', { class: 'fin-tiles' }, tiles.map(([k, v, d, s], i) => h('div', { class: 'fin-tile fin-rise' }, h('span', { class: 'k' }, h('i', { class: 'fin-kico', 'aria-hidden': 'true' }, icon(TICO[i])), k), counted(v), h('small', null, s), d))));
     const G = window.BGGraficas;
     if (G) body.append(h('section', { class: 'block fin-rise fin-trend' }, G.stackedBars({

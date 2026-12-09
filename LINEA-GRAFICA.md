@@ -86,7 +86,7 @@ Los nombres de antes siguen existiendo y apuntan a la paleta nueva: `--ink → -
 | **Tinta** | `.ink`, `.btn.ink`; el botón «Entrar» del login | Acción fuerte neutra; la burbuja del Inicio |
 | **Malla** | `.mesh` | Portada del Inicio y pantallas de login |
 | **Aurora** | `.aurora` + `.hl` | «Así va diciembre» en Finanzas → Resumen: el mes contado en una frase con las cifras resaltadas |
-| **Carpeta** | `.folder` (`.h-green` para metas) | «Saldo neto del mes» en Finanzas → Resumen, con la pestaña del mes |
+| **Carpeta** | `.folder` (`.h-green` para metas) | Disponible, hoy sin uso: el saldo del mes va en una tarjeta normal por decisión del equipo |
 
 - **Un** botón con brillo por vista; **dos** superficies destacadas como máximo.
 - Carpeta azul = pagos u obligaciones; verde = metas. Nada de carpetas de otros colores.
@@ -117,6 +117,11 @@ Bordes siempre de 1 px (como anillo, `box-shadow: 0 0 0 1px`). El borde separa y
 - La barra lateral (240 px) va sobre `--sidebar`. Los ítems miden 30 px, en 14/500 y gris. **El activo** es una tarjeta blanca con anillo y el ícono azul.
 - El contenido vive en un **inset** blanco de radio 12 a 8 px del borde (`body::after` dibuja el marco).
 - La cabecera mide 48 px, con línea inferior: migas «Inicio / Herramienta», el dato de contexto en gris y los botones secundarios pequeños a la derecha.
+
+### Tarjetas (`.block` y las demás de la §6)
+- Todas iguales: radio 12, anillo de 1 px `--border`, `--shadow-xs` y relleno 14 / 16 / 16.
+- Título H3 (15/600) arriba; si la tarjeta tiene cabecera propia (`.block-h`), la línea va de borde a borde.
+- **Nunca una tarjeta dentro de otra.** Lo de adentro es un panel gris (`--muted` + anillo interior, radio 10), como «Estado de los cobros» o los entregables, o filas de 44 px separadas por una línea, como «Quién falta por pagar».
 
 ### Botones (`.btn`)
 | Variante | Aspecto |
@@ -175,7 +180,7 @@ Llevan una baldosa azul de 40 px, un título H3, una frase y un solo botón.
 - Las herramientas son **tarjetas neutras**, con los íconos 3D en baldosas grises. Solo «Empezar cotización» lleva brillo.
 
 ### Finanzas → Resumen
-Arriba van la **carpeta** «Saldo neto del mes» (pestaña con el mes, cifra grande, facturado y salidas, barra de la meta) y la **aurora** «Así va {mes}», cuyo texto arma `auroraMes()` con los datos. Debajo siguen los KPI y las gráficas.
+Arriba van la tarjeta normal «Saldo neto del mes» (`.sal-card`: cifra grande, facturado y salidas, barra de la meta) y la **aurora** «Así va {mes}», cuyo texto arma `auroraMes()` con los datos. Debajo siguen los KPI y las gráficas.
 
 ### Clientes (tablero)
 - Las columnas son grises con anillo; el punto de color de la etapa está en el título.
@@ -236,6 +241,6 @@ La tarjeta va sobre malla y el botón «Entrar» es de **tinta**.
 - **«En proceso»:** es un pago parcial, así que se le asignó el naranja («Parcial» en la guía). «Pendiente» pasó de rosa a amarillo.
 - **Módulos de color** (Registrar pago, gasto, nómina): la guía no tiene botones de color. Son secundarios con el ícono en una baldosa duotono del matiz.
 - **Barra móvil:** la guía pide 5 posiciones. Quedaron Inicio · Cotizar · + · Cobros · Finanzas, y Guiones se movió al menú y a «Crear» (como «Historial» en la guía).
-- **Carpeta en Resumen:** «Próximo pago» no existe en Brandgo; lo más importante del mes es el saldo neto, así que la carpeta azul lo muestra con la meta.
+- **Saldo del mes en Resumen:** primero fue una carpeta azul; el 9 de diciembre se pidió dejarla como tarjeta normal.
 - **Pasos del asistente:** el paso activo es una píldora con tinte azul y el número en el degradado azul; los terminados llevan el número en verde.
 - **PDF:** conservan la línea gráfica anterior (Plus Jakarta Sans y tarjetas pastel). Si se quiere llevarlos también a la v2, es un cambio aparte.
