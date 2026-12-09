@@ -25,6 +25,8 @@
     crm: '<circle cx="9" cy="7.5" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.2a6 6 0 0 1 3 5.8"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     gasto: '<path d="M4 7.5h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 7.5 6.5 3.5h11L20 7.5M9.5 12h5"/>',
+    updown: '<path d="M8 9.5 12 5.5l4 4M8 14.5l4 4 4-4"/>',
+    dots: '<circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/>',
     logout: '<path d="M15 4.5h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-3M10 16.5 14.5 12 10 7.5M14.5 12H4"/>'
   };
   const TOOLS = [
@@ -32,6 +34,15 @@
     ['cuenta-de-cobro.html', 'Cuentas de cobro', 'cobro'],
     ['finanzas.html', 'Finanzas', 'finanzas', true],
     ['guiones.html', 'Guiones de rodaje', 'guiones']
+  ];
+
+  const FIN = [
+    ['meses', 'Meses', 'var(--blue)'],
+    ['resumen', 'Resumen', 'var(--purple)'],
+    ['pagos', 'Pagos', 'var(--green)'],
+    ['gastos', 'Gastos', 'var(--orange)'],
+    ['nomina', 'Nómina', 'var(--pink)'],
+    ['clientes', 'Clientes', 'var(--teal)']
   ];
 
   function current() {
@@ -50,24 +61,29 @@
     const here = current();
     const aside = document.createElement('aside');
     aside.className = 'sb'; aside.id = 'sb'; aside.setAttribute('aria-label', 'Navegación');
+    const item = (href, label, ic, extra) => `<a class="sb-item${here === href ? ' on' : ''}" href="${href === 'inicio' ? './' : href}"${here === href ? ' aria-current="page"' : ''}>${svg(I[ic])}<span>${label}</span>${extra || ''}</a>`;
     aside.innerHTML = `
-      <div class="sb-head">
-        <a class="sb-brand" href="./"><img alt="" id="sbLogo"><span class="sb-brand-t"><b>Brandgo</b><small>Documentos del equipo</small></span></a>
-        <button type="button" class="sb-btn sb-hide" aria-label="Ocultar barra lateral" title="Ocultar barra lateral">${svg(I.panel)}</button>
-      </div>
-      <nav class="sb-nav">
-        <a class="sb-item${here === 'inicio' ? ' on' : ''}" href="./"${here === 'inicio' ? ' aria-current="page"' : ''}>${svg(I.home)}<span>Inicio</span></a>
-        <div class="sb-sec" id="sbTools">
-          <button type="button" class="sb-sec-h" aria-expanded="true">${svg(I.chev, 'sb-chev')}Herramientas</button>
-          <div class="sb-sec-b">
-            ${TOOLS.map(([href, label, ic, lock]) => `<a class="sb-item${here === href ? ' on' : ''}" href="${href}"${here === href ? ' aria-current="page"' : ''}>
-              ${svg(I[ic])}<span>${label}</span>${lock ? svg(I.lock, 'sb-lock') : ''}</a>`).join('')}
-          </div>
-        </div>
+      <a class="sb-ws" href="./" aria-label="Brandgo, ir al inicio">
+        <span class="sb-mark"><img alt="" id="sbLogo"></span>
+        <span class="sb-ws-t"><b>Brandgo</b><small>Documentos del equipo</small></span>
+        ${svg(I.updown, 'sb-updown')}
+      </a>
+      <nav class="sb-nav" aria-label="Herramientas">
+        ${item('inicio', 'Inicio', 'home')}
+        ${TOOLS.map(([href, label, ic, lock]) => item(href, label, ic, lock ? `<span class="sb-count sb-lockc">${svg(I.lock, 'sb-lock')}</span>` : '')).join('')}
+        <div class="sb-label">Finanzas</div>
+        ${FIN.map(([k, label, c]) => `<a class="sb-item sb-dot-i" href="finanzas.html?tab=${k}" data-tab="${k}" style="--c:${c}"><i class="sb-dot" aria-hidden="true"></i><span>${label}</span><span class="sb-count" data-n="${k}"></span></a>`).join('')}
       </nav>
       <div class="sb-foot">
-        <div class="theme-switch"></div>
-        <div class="sb-user" id="sbUser" hidden></div>
+        <div class="sb-acct">
+          <span class="sb-av" id="sbAv" aria-hidden="true">B</span>
+          <span class="sb-acct-t"><b id="sbWho">Equipo Brandgo</b><small id="sbMail">Sin sesión</small></span>
+          <button type="button" class="sb-btn sb-more" aria-label="Opciones de la cuenta" aria-haspopup="true" aria-expanded="false">${svg(I.dots)}</button>
+          <div class="sb-menu" role="menu" hidden>
+            <div class="sb-menu-row"><span>Apariencia</span><div class="theme-switch"></div></div>
+            <button type="button" class="sb-menu-i sb-out" role="menuitem" hidden>${svg(I.logout)}Cerrar sesión</button>
+          </div>
+        </div>
       </div>`;
     document.body.prepend(aside);
     const scrim = document.createElement('div'); scrim.className = 'sb-scrim'; scrim.addEventListener('click', () => openMobile(false));
@@ -78,18 +94,25 @@
     let tries = 0; const t = setInterval(() => { setLogo(); if (logo.getAttribute('src') || ++tries > 40) clearInterval(t); }, 50); setLogo();
     window.addEventListener('load', setLogo);
 
-    aside.querySelector('.sb-hide').addEventListener('click', () => { if (isMobile()) openMobile(false); else setClosed(true); });
-    const sec = aside.querySelector('#sbTools .sb-sec-h');
-    sec.addEventListener('click', () => { const open = sec.getAttribute('aria-expanded') !== 'true'; sec.setAttribute('aria-expanded', String(open)); aside.querySelector('#sbTools').classList.toggle('shut', !open); });
+    const more = aside.querySelector('.sb-more'), menu = aside.querySelector('.sb-menu');
+    const showMenu = v => { menu.hidden = !v; more.setAttribute('aria-expanded', String(v)); };
+    more.addEventListener('click', e => { e.stopPropagation(); showMenu(menu.hidden); });
+    document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) showMenu(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') showMenu(false); });
+    aside.querySelector('.sb-out').addEventListener('click', salir);
+    aside.querySelectorAll('.sb-dot-i').forEach(a => a.addEventListener('click', e => {
+      if (typeof window.BGFinTab === 'function' && window.BGFinTab(a.dataset.tab)) { e.preventDefault(); openMobile(false); }
+    }));
+    if (here === 'finanzas.html') marca(new URLSearchParams(location.search).get('tab'));
     aside.querySelectorAll('a.sb-item').forEach(a => a.addEventListener('click', () => openMobile(false)));
 
     // Botón para abrir la barra desde la barra superior
     const bar = document.querySelector('.topbar-in');
     if (bar) {
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'sb-btn sb-show'; b.setAttribute('aria-label', 'Mostrar barra lateral'); b.title = 'Mostrar barra lateral';
+      b.type = 'button'; b.className = 'sb-btn sb-show'; b.setAttribute('aria-label', 'Barra lateral'); b.title = 'Mostrar u ocultar la barra lateral';
       b.innerHTML = svg(I.panel);
-      b.addEventListener('click', () => { if (isMobile()) openMobile(true); else setClosed(false); });
+      b.addEventListener('click', () => { if (isMobile()) openMobile(true); else setClosed(!closed); });
       bar.prepend(b);
     }
 
@@ -172,19 +195,29 @@
     location.reload();
   }
   function renderUser() {
-    const box = document.getElementById('sbUser');
-    if (!box) return;
+    const av = document.getElementById('sbAv');
+    if (!av) return;
     const email = sessionEmail();
-    box.hidden = !email;
-    if (!email) { box.innerHTML = ''; return; }
-    const ini = (email[0] || '?').toUpperCase();   // igual que Initials del CRM
-    box.innerHTML = '<span class="sb-ini" aria-hidden="true"></span><span class="sb-mail"></span>' +
-      '<button type="button" class="sb-btn sb-out" aria-label="Cerrar sesión" title="Cerrar sesión">' + svg(I.logout) + '</button>';
-    box.querySelector('.sb-ini').textContent = ini;
-    box.querySelector('.sb-mail').textContent = email;
-    box.querySelector('.sb-out').addEventListener('click', salir);
+    av.textContent = email ? email.slice(0, 2).toUpperCase() : 'B';
+    document.getElementById('sbWho').textContent = email ? 'Tu cuenta' : 'Equipo Brandgo';
+    document.getElementById('sbMail').textContent = email || 'Sin sesión';
+    document.querySelector('.sb-out').hidden = !email;
   }
-  window.BGBarra = { cuenta: renderUser, crear: v => crear(v !== false) };   // las herramientas la llaman al entrar o salir
+  // Finanzas avisa qué pestaña está abierta y cuántos registros hay en cada una
+  function marca(tab, counts) {
+    const sb = document.getElementById('sb');
+    if (!sb) return;
+    const fin = sb.querySelector('a.sb-item[href="finanzas.html"]');
+    let any = false;
+    sb.querySelectorAll('.sb-dot-i').forEach(a => {
+      const on = !!tab && a.dataset.tab === tab; any = any || on;
+      a.classList.toggle('on', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    if (fin) fin.classList.toggle('on', current() === 'finanzas.html' && !any);
+    if (counts) Object.keys(counts).forEach(k => { const el = sb.querySelector('[data-n="' + k + '"]'); if (el) el.textContent = counts[k] ? String(counts[k]) : ''; });
+  }
+  window.BGBarra = { cuenta: renderUser, crear: v => crear(v !== false), marca };   // las herramientas la llaman al entrar o salir
 
   function start() { build(); renderUser(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

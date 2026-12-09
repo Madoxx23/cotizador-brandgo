@@ -399,11 +399,13 @@
   // La pestaña de Clientes deja huella en la URL para volver con «atrás» a la lista o a la ficha
   function syncTabUrl() {
     const q = new URLSearchParams(location.search);
-    if (S.tab === 'clientes') q.set('tab', 'clientes'); else q.delete('tab');
+    q.set('tab', S.tab);
     q.delete('cliente');
     const s = q.toString().replace(/=(&|$)/g, '$1');
     history.replaceState(null, '', location.pathname + (s ? '?' + s : ''));
   }
+  // La barra lateral cambia de pestaña sin recargar (false = no hay sesión: que navegue)
+  window.BGFinTab = t => { if (!S.user || !TABS.some(x => x[0] === t)) return false; S.tab = t; syncTabUrl(); render(); return true; };
   window.addEventListener('popstate', () => { if (!S.user) return; const t = new URLSearchParams(location.search).get('tab'); S.tab = t && TABS.some(x => x[0] === t) ? t : S.tab; render(false); });
   const TABS = [['meses', 'ME', 'Meses'], ['resumen', 'RS', 'Resumen'], ['pagos', 'PG', 'Pagos'], ['gastos', 'GS', 'Gastos'], ['nomina', 'NO', 'Nómina'], ['clientes', 'CL', 'Clientes']];
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -430,6 +432,7 @@
 
   function render(anim) {
     if (!S.user) return;
+    if (window.BGBarra && window.BGBarra.marca) window.BGBarra.marca(S.tab, { pagos: S.pagos.length, gastos: S.gastos.length, nomina: S.nomina.length, clientes: S.clientes.length });
     S.anim = anim !== false && !reduceMotion;
     if (S._selKey !== S.tab + S.mes) { S.sel.clear(); S._selKey = S.tab + S.mes; }
     if (!['pagos', 'gastos'].includes(S.tab)) drawBulk();

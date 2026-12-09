@@ -114,7 +114,12 @@ Bordes siempre de 1 px (como anillo, `box-shadow: 0 0 0 1px`). El borde separa y
 ## 6. Componentes
 
 ### Escritorio: barra lateral + inset
-- La barra lateral (240 px) va sobre `--sidebar`. Los ítems miden 30 px, en 14/500 y gris. **El activo** es una tarjeta blanca con anillo y el ícono azul.
+- La barra lateral (240 px) va sobre `--sidebar` y copia la de la guía:
+  - Arriba, el espacio: logo de 28 px (radio 8), «Brandgo» / «Documentos del equipo» y el ícono ⇕. Lleva al Inicio.
+  - Ítems de 30 px en 14/500 gris: Inicio y las cuatro herramientas. **El activo** es una tarjeta blanca con anillo y el ícono azul. El candado de Finanzas va a la derecha, donde la guía pone el conteo.
+  - Sección «Finanzas» (como «Cuentas» en la guía): Meses, Resumen, Pagos, Gastos, Nómina y Clientes con un punto de color y el número de registros a la derecha. Cambian de pestaña sin recargar (`window.BGFinTab`) y Finanzas marca la abierta con `BGBarra.marca()`.
+  - Abajo, con línea encima, la cuenta: avatar con iniciales, «Tu cuenta» y el correo, y el botón ··· que abre Apariencia y Cerrar sesión.
+  - El botón para mostrar u ocultar la barra vive siempre en la cabecera, a la izquierda de las migas.
 - El contenido vive en un **inset** blanco de radio 12 a 8 px del borde (`body::after` dibuja el marco).
 - La cabecera mide 48 px, con línea inferior: migas «Inicio / Herramienta», el dato de contexto en gris y los botones secundarios pequeños a la derecha.
 
