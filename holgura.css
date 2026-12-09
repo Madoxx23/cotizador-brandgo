@@ -1088,12 +1088,21 @@ html.crear-open .crear-scrim { opacity: 1; pointer-events: auto; }
   .fin-table tbody tr, :root[data-theme="dark"] .fin-table tbody tr { background: var(--card); border-radius: 16px; box-shadow: 0 0 0 1px var(--border), var(--shadow-xs); }
   .fin-table td.acts .btn.small { height: 34px; min-height: 34px; background: var(--muted); box-shadow: none; }
   .fin-table thead th:first-child, .fin-table thead th:last-child { border-radius: 0; }
+  /* Filas → tarjetas: sin la altura fija de 44 px ni el desplazamiento de la tabla del computador */
+  .fin-table-wrap, :root[data-theme="dark"] .fin-table-wrap { overflow: visible; }
+  .fin-table td, :root[data-theme="dark"] .fin-table td { height: auto; }
+  .fin-table td.sel { width: auto; }
+  /* «Por cobrar» no ensancha la columna del monto: ocupa toda la fila, alineado a la derecha */
+  .t-pagos td:nth-child(6) { grid-column: 2 / -1; justify-self: end; text-align: right; }
+  /* Acciones: bajan de línea en vez de esconderse; el borrar sigue al final */
+  .fin-table td.acts .fin-acts { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; gap: 6px; }
+  .fin-table tfoot td, :root[data-theme="dark"] .fin-table tfoot td { height: auto; background: transparent; }
+  .fin-table tfoot tr { background: var(--card); box-shadow: 0 0 0 1px var(--border), var(--shadow-xs); border: 0; }
   .fin-feat { gap: 14px; }
   .folder { padding-right: 28px; }
   .folder .fd-back { left: 36%; right: 14px; }
   .folder .fd-back.b1 { transform: rotate(5deg) translateX(10px); }
   .folder .fd-back.b2 { transform: rotate(9deg) translateX(22px); }
-  .fin-body, .fin-feat { overflow-x: clip; overflow-clip-margin: 0px; }
   .folder .fd-front { min-height: 200px; }
   .folder .fd-big { font-size: 34px; }
   .aurora { padding: 18px; border-radius: 20px; }
@@ -1111,4 +1120,39 @@ html.crear-open .crear-scrim { opacity: 1; pointer-events: auto; }
   .sb, :root[data-theme="dark"] .sb { background: var(--sidebar); border-radius: 0 20px 20px 0; box-shadow: var(--shadow-lg); }
   .sb-item { height: 44px; font-size: 15px; border-radius: 12px; }
   .sb-scrim { background: oklch(0 0 0 / 0.32); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+/* ═══════════════════════ 20. Menú de acciones de fila (···) ═══════════════════════ */
+.fin-acts .row-more { width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center; color: var(--muted-foreground); background: transparent; box-shadow: none; border: 0; }
+.fin-acts .row-more:hover, .fin-acts .row-more[aria-expanded="true"] { background: var(--muted); color: var(--foreground); }
+.fin-acts .row-more svg { width: 16px; height: 16px; }
+.row-menu { position: fixed; z-index: 95; min-width: 180px; padding: 4px; border-radius: 10px; background: var(--popover);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow-lg); display: flex; flex-direction: column; animation: row-menu-in .14s var(--ease); }
+.row-menu button { display: flex; align-items: center; height: 32px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent;
+  font: inherit; font-size: 13.5px; color: var(--foreground); text-align: left; cursor: pointer; }
+.row-menu button:hover, .row-menu button:focus-visible { background: var(--accent); outline: 0; }
+.row-menu button.danger { color: var(--red-ink); }
+.row-menu-sep { height: 1px; margin: 4px 2px; background: var(--border); }
+@keyframes row-menu-in { from { opacity: 0; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .row-menu { animation: none; } }
+/* Columnas largas de la tabla: pueden bajar de línea para que la tabla quepa en su tarjeta */
+.fin-table td.wrap, .t-pagos td:nth-child(7) { white-space: normal; }
+@media (max-width: 700px) {
+  .fin-table td.acts .fin-acts { justify-content: flex-end; }
+  .fin-table td.acts .row-more { width: 34px; height: 34px; margin-left: 0; background: var(--muted); }
+}
+@media (min-width: 701px) {
+  .fin-table thead th, .fin-table td { padding-left: 10px; padding-right: 10px; }
+  .t-pagos td:nth-child(7) .fin-dates { flex-wrap: wrap; }
+}
+/* Computador mediano: «Pagos realizados» se oculta (Recibido ya lo resume) para que la tabla quepa sin desplazarse */
+@media (min-width: 701px) and (max-width: 1365px) {
+  .t-pagos th:nth-child(7), .t-pagos td:nth-child(7) { display: none; }
+}
+@media (min-width: 701px) { .fin-table { min-width: 0; } }
+@media (min-width: 701px) and (max-width: 1180px) {
+  .t-pagos th:nth-child(4), .t-pagos td:nth-child(4) { display: none; }
+  .fin-table td.name small { white-space: normal; }
+  .fin-table thead th, .fin-table td { padding-left: 6px; padding-right: 6px; }
+  .fin-table th:first-child, .fin-table td:first-child { padding-left: 12px; }
 }

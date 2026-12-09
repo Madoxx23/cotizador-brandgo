@@ -898,20 +898,46 @@
     return h('div', { class: 'seg', role: 'group' }, opts.map(([v, l]) => h('button', { type: 'button', 'aria-pressed': cur === v ? 'true' : 'false', onclick: () => on(v) }, l)));
   }
 
+  // Acciones de fila: la principal a la vista y el resto en un menú «···» (así la tabla cabe sin salirse)
+  let rowMenu = null;
+  function closeRowMenu() { if (rowMenu) { rowMenu.remove(); rowMenu = null; } }
+  document.addEventListener('click', e => { if (rowMenu && !rowMenu.contains(e.target)) closeRowMenu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeRowMenu(); });
+  window.addEventListener('scroll', closeRowMenu, true);
+  window.addEventListener('resize', closeRowMenu);
   function rowActions(table, row, extra) {
     const wrap = h('div', { class: 'fin-acts' });
+    const acts = extra.filter(Boolean);
+    const confirmar = () => {
+      wrap.innerHTML = '';
+      wrap.append(h('span', { class: 'confirm-row' }, '¿Eliminar?'),
+        h('button', { type: 'button', class: 'btn small danger', onclick: async () => {
+          try { await store.remove(table, row.id); toast('Eliminado'); await refresh(); }
+          catch (e) { toast(/foreign|violates/i.test(e.message || '') ? 'Este cliente tiene pagos registrados; desactívalo en vez de eliminarlo' : 'No se pudo eliminar'); draw(); }
+        } }, 'Sí'),
+        h('button', { type: 'button', class: 'btn small ghost', onclick: draw }, 'No'));
+    };
+    const abrirMenu = (btn) => {
+      const was = rowMenu && rowMenu._from === btn; closeRowMenu(); if (was) return;
+      const m = h('div', { class: 'row-menu', role: 'menu' },
+        acts.slice(1).map(([l, fn]) => h('button', { type: 'button', role: 'menuitem', onclick: () => { closeRowMenu(); fn(); } }, l)),
+        acts.length > 1 ? h('i', { class: 'row-menu-sep', 'aria-hidden': 'true' }) : null,
+        h('button', { type: 'button', role: 'menuitem', class: 'danger', onclick: () => { closeRowMenu(); confirmar(); } }, 'Eliminar'));
+      m._from = btn;
+      document.body.append(m);
+      const r = btn.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+      const top = r.bottom + 6 + mh > innerHeight - 8 ? r.top - 6 - mh : r.bottom + 6;
+      m.style.top = Math.max(8, top) + 'px';
+      m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.right - mw)) + 'px';
+      rowMenu = m;
+    };
     const draw = () => {
       wrap.innerHTML = '';
-      extra.filter(Boolean).forEach(([l, fn]) => wrap.append(h('button', { type: 'button', class: 'btn small', onclick: fn }, l)));
-      wrap.append(h('button', { type: 'button', class: 'icon-btn', title: 'Eliminar', 'aria-label': 'Eliminar', onclick: () => {
-        wrap.innerHTML = '';
-        wrap.append(h('span', { class: 'confirm-row' }, '¿Eliminar?'),
-          h('button', { type: 'button', class: 'btn small danger', onclick: async () => {
-            try { await store.remove(table, row.id); toast('Eliminado'); await refresh(); }
-            catch (e) { toast(/foreign|violates/i.test(e.message || '') ? 'Este cliente tiene pagos registrados; desactívalo en vez de eliminarlo' : 'No se pudo eliminar'); draw(); }
-          } }, 'Sí'),
-          h('button', { type: 'button', class: 'btn small ghost', onclick: draw }, 'No'));
-      } }, '✕'));
+      if (acts[0]) wrap.append(h('button', { type: 'button', class: 'btn small', onclick: acts[0][1] }, acts[0][0]));
+      const more = h('button', { type: 'button', class: 'icon-btn row-more', title: 'Más acciones', 'aria-label': 'Más acciones', 'aria-haspopup': 'true' });
+      more.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>';
+      more.addEventListener('click', e => { e.stopPropagation(); abrirMenu(more); });
+      wrap.append(more);
     };
     draw();
     return wrap;
