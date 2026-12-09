@@ -441,7 +441,6 @@
     // Celular, primera pantalla (Meses): mes, balance y progreso arriba; luego los tres botones (se oculta en computador)
     const mhero = S.tab === 'meses' ? finMHero() : null;
     app.classList.toggle('fin-has-mhero', !!mhero);
-    if (mhero) app.append(mhero);
     app.append(
       h('div', { class: 'fin-head' },
         h('div', null, h('p', { class: 'eyebrow' }, 'Finanzas Brandgo'), h('h1', { class: 'q fin-title' }, '¿Qué vas a registrar hoy?')),
@@ -455,6 +454,8 @@
           h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Mes anterior', onclick: () => { S.mes = addMonths(S.mes, -1); refresh(); } }, '‹'),
           monthInput,
           h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Mes siguiente', onclick: () => { S.mes = addMonths(S.mes, 1); refresh(); } }, '›'))));
+    // La portada y los tres botones van juntos y llenan la primera pantalla del celular
+    if (mhero) app.prepend(h('div', { class: 'fin-mfirst' }, mhero, app.querySelector('.fin-head')));
     const body = h('div', { class: 'fin-body' + (S.anim ? ' animate' : '') });
     app.append(body);
     (({ meses: viewMeses, resumen: viewResumen, pagos: viewPagos, gastos: viewGastos, nomina: viewNomina, clientes: viewClientes })[S.tab] || viewMeses)(body);
@@ -466,8 +467,10 @@
   }
 
   function finMHero() {
-    const t = totMes(), meta = metaDe(S.mes);
-    const pct = meta ? Math.round(t.facturado / meta * 100) : (t.facturado ? Math.round(t.recibido / t.facturado * 100) : 0);
+    const t = totMes();
+    // Progreso hacia lo proyectado del mes (lo facturado): lo que ya se tiene contra lo que falta por recibir
+    const pct = t.facturado ? Math.round(t.recibido / t.facturado * 100) : 0;
+    const falta = Math.max(0, t.facturado - t.recibido);
     const mover = n => { S.mes = addMonths(S.mes, n); refresh(); };
     return h('section', { class: 'fin-mhero', 'aria-label': 'Balance de ' + monthLabel(S.mes) },
       h('div', { class: 'mh-mes' },
@@ -476,10 +479,11 @@
         h('button', { type: 'button', 'aria-label': 'Mes siguiente', onclick: () => mover(1) }, '›')),
       h('div', { class: 'mh-lbl' }, 'Balance actual'),
       h('div', { class: 'mh-big' }, counted(t.saldo), h('small', null, 'COP')),
-      h('div', { class: 'mh-bar', role: 'img', 'aria-label': 'Progreso ' + pct + '%' }, growBar(Math.min(100, pct))),
       h('div', { class: 'mh-meta' },
-        h('span', null, meta ? 'Meta ' + money(meta) : 'Recibido ' + money(t.recibido)),
-        h('b', null, pct + '%')));
+        h('span', null, 'Tienes', h('b', null, money(t.recibido))),
+        h('span', { class: 'r' }, 'Falta', h('b', null, money(falta)))),
+      h('div', { class: 'mh-bar', role: 'img', 'aria-label': pct + '% de lo proyectado' }, growBar(Math.min(100, pct))),
+      h('div', { class: 'mh-foot' }, t.facturado ? `${pct}% de ${money(t.facturado)} proyectado este mes` : 'Aún no hay cobros proyectados este mes'));
   }
 
   /* ---------------- Animaciones ---------------- */
