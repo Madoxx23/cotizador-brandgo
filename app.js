@@ -780,7 +780,7 @@
         status.textContent = `Generando diapositiva ${i + 1} de ${slides.length}…`;
         stage.innerHTML = ''; stage.append(slides[i].el);
         await new Promise(r => setTimeout(r, 40));
-        const canvas = await window.html2canvas(slides[i].el, { scale, backgroundColor: '#fdfdfd', useCORS: true, logging: false, width: 1600, height: 900, windowWidth: 1600, windowHeight: 900, scrollX: 0, scrollY: -window.scrollY });
+        const canvas = await window.html2canvas(slides[i].el, { onclone: window.BGPdfColores, scale, backgroundColor: '#fdfdfd', useCORS: true, logging: false, width: 1600, height: 900, windowWidth: 1600, windowHeight: 900, scrollX: 0, scrollY: -window.scrollY });
         if (i > 0) pdf.addPage([1200, 675], 'landscape');
         pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 1200, 675, undefined, 'FAST');
       }

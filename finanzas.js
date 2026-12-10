@@ -1555,7 +1555,7 @@
       for (let i = 0; i < pages.length; i++) {
         stage.innerHTML = ''; stage.append(pages[i]);
         await new Promise(r => setTimeout(r, 40));
-        const canvas = await window.html2canvas(pages[i], { scale: 2.5, backgroundColor: '#ffffff', logging: false, width: PAGE.w, height: PAGE.h, windowWidth: PAGE.w, windowHeight: PAGE.h, scrollX: 0, scrollY: -window.scrollY });
+        const canvas = await window.html2canvas(pages[i], { onclone: window.BGPdfColores, scale: 2.5, backgroundColor: '#ffffff', logging: false, width: PAGE.w, height: PAGE.h, windowWidth: PAGE.w, windowHeight: PAGE.h, scrollX: 0, scrollY: -window.scrollY });
         if (i > 0) pdf.addPage('letter', 'portrait');
         pdf.addImage(canvas.toDataURL('image/jpeg', 0.93), 'JPEG', 0, 0, W, H, undefined, 'FAST');
       }
